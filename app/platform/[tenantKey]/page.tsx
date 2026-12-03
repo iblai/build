@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { DescriptionBox } from "@/components/landing/description-box";
 import { AdminOnly } from "@/components/platform/admin-only";
 import { useErrorText } from "@/components/platform/use-error-text";
-import { useOrgSettings, type OrgSettings } from "@/lib/iblai/metadata";
+import { readAppNamespace, useOrgSettings, type OrgSettings } from "@/lib/iblai/metadata";
 import { platformPath, resolveAppTenant } from "@/lib/iblai/tenant";
 import { createProject, listProjects, readRecords, type ProjectDetail, type ProjectRow } from "@/lib/base/projects";
 import { ensureBase, type PlatformSetup, type SetupStep } from "@/lib/base/setup";
@@ -41,7 +41,7 @@ function Projects() {
   const router = useRouter();
   const org = resolveAppTenant();
   const me = useUsername() ?? "";
-  const { settings, update, isLoading } = useOrgSettings<Settings>();
+  const { settings, update, isLoading, refetch } = useOrgSettings<Settings>();
   const agentId = settings.builderAgentId ?? "";
 
   const [rows, setRows] = useState<ProjectRow[] | null>(null);
@@ -73,10 +73,13 @@ function Projects() {
   const start = async (description: string) => {
     setStartError(null);
     try {
+      // The platform's setup as it is now, not as this page first rendered it: before the
+      // read lands, or after another admin set Base up, `settings` would set it up again.
+      const latest = (await refetch().unwrap()) as { metadata?: unknown };
       const builder = await ensureBase({
         org,
         admin: me,
-        setup: settings,
+        setup: readAppNamespace(latest.metadata) as PlatformSetup,
         save: (patch) => update(patch),
         onStep: setStep,
       });

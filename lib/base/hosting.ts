@@ -126,7 +126,10 @@ export function doneState(row: HostingRow, before: string): DeployResult | null 
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Polls hosting project `pk` every few seconds until its deploy after `before` is done, or 15 minutes pass. */
+/** A read that may answer on the next poll: the connection dropped, the platform throttled or failed. */
+const passing = (error: unknown) => error instanceof PlatformError && (error.kind === "network" || error.kind === "busy" || error.kind === "server");
+
+/** Polls hosting project `pk` every few seconds until its deploy after `before` is done, or 15 minutes pass; a passing failure is polled through. */
 export async function pollDeploy(
   org: string,
   owner: string,
@@ -136,8 +139,13 @@ export async function pollDeploy(
 ): Promise<DeployResult> {
   const start = now();
   for (;;) {
-    const row = await dmFetch<HostingRow>(`${deploymentPath(org, owner)}${pk}/`);
-    const done = doneState(row, before);
+    let row: HostingRow | null = null;
+    try {
+      row = await dmFetch<HostingRow>(`${deploymentPath(org, owner)}${pk}/`);
+    } catch (error) {
+      if (!passing(error) || now() - start >= limitMs) throw error;
+    }
+    const done = row && doneState(row, before);
     if (done) return done;
     if (now() - start >= limitMs)
       return { status: "failed", deploymentId: null, error: "timeout", detail: null, logTail: null, readyAt: null, tookMs: null };

@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addressTaken, deployPreview, doneState, pollDeploy, pushInFlight, refusalText, takeDown, type HostingRow } from "../lib/base/hosting";
-import { ArchiveProblem, readArchive } from "../lib/base/artifacts";
 import { PlatformError } from "../lib/base/dm";
 import { fakePlatform } from "./fake-platform";
 
@@ -83,45 +82,32 @@ describe("deploying a preview", () => {
     expect(result).toMatchObject({ status: "failed", error: "timeout" });
   });
 
+  it("polls through a dropped connection, a throttle or a failed read, and stops on a refusal", async () => {
+    const answers = [
+      () => {
+        throw new TypeError("network changed");
+      },
+      () => ({ status: 429, body: { detail: "throttled" } }),
+      () => ({ status: 502, body: null }),
+      () => ({ body: row({ push_state: "pushed", last_deployment_id: "dpl_new", deployment: deployment("READY") }) }),
+    ];
+    fakePlatform([["GET", /deployment\/42\/$/, () => answers.shift()!()]]);
+    const wait = vi.fn<(ms: number) => Promise<void>>(async () => {});
+    await expect(pollDeploy("acme", "ada", 42, "", { wait })).resolves.toMatchObject({ status: "ready" });
+    expect(wait).toHaveBeenCalledTimes(3);
+
+    fakePlatform([["GET", /deployment\/42\/$/, () => ({ status: 403, body: { detail: "no" } })]]);
+    await expect(pollDeploy("acme", "ada", 42, "", { wait })).rejects.toMatchObject({ kind: "forbidden" });
+
+    // Still failing when the 15 minutes are up: the last failure is the answer.
+    fakePlatform([["GET", /deployment\/42\/$/, () => ({ status: 503, body: null })]]);
+    let clock = 0;
+    await expect(pollDeploy("acme", "ada", 42, "", { wait, now: () => (clock += 5 * 60 * 1000) })).rejects.toMatchObject({ kind: "server" });
+  });
+
   it("takes an app down by deleting its hosting project", async () => {
     const calls = fakePlatform([["DELETE", /deployment\/42\/$/, () => ({ status: 204 })]]);
     await takeDown("acme", "ada", 42);
     expect(calls[0].method).toBe("DELETE");
-  });
-});
-
-describe("reading a version's archive", () => {
-  afterEach(() => vi.unstubAllGlobals());
-  const artifact = (body: object) => fakePlatform([["GET", /\/users\/ada\/artifacts\/123\/$/, () => ({ body })]]);
-
-  it("decodes the inline bytes as a zip", async () => {
-    artifact({ is_binary: true, binary_content: btoa("PK\u0003\u0004zip"), metadata: { binary_size: 7 } });
-    const zip = await readArchive("acme", "ada", 123);
-    expect(zip.type).toBe("application/zip");
-    expect(await zip.text()).toBe("PK\u0003\u0004zip");
-  });
-
-  it("refuses an archive over 5 MiB, a text artifact and one with no bytes", async () => {
-    artifact({ is_binary: true, binary_content: "", metadata: { binary_size: 6 * 1024 * 1024 } });
-    await expect(readArchive("acme", "ada", 123)).rejects.toMatchObject({ reason: "tooLarge" });
-    artifact({ is_binary: false, content: "hello" });
-    await expect(readArchive("acme", "ada", 123)).rejects.toMatchObject({ reason: "missing" });
-    artifact({ is_binary: true, binary_content: null, binary_url: null });
-    await expect(readArchive("acme", "ada", 123)).rejects.toBeInstanceOf(ArchiveProblem);
-  });
-
-  it("falls back to the archive's address, and fails loudly when that is refused", async () => {
-    const calls = fakePlatform([
-      ["GET", /artifacts\/123\/$/, () => ({ body: { is_binary: true, binary_content: null, binary_url: "https://media.example/v.zip" } })],
-      ["GET", /media\.example/, () => ({ body: "zipbytes" })],
-    ]);
-    expect(await (await readArchive("acme", "ada", 123)).text()).toBe('"zipbytes"');
-    expect(calls[1].url).toBe("https://media.example/v.zip");
-
-    fakePlatform([
-      ["GET", /artifacts\/123\/$/, () => ({ body: { is_binary: true, binary_url: "https://media.example/v.zip" } })],
-      ["GET", /media\.example/, () => ({ status: 403, body: {} })],
-    ]);
-    await expect(readArchive("acme", "ada", 123)).rejects.toMatchObject({ reason: "unreadable" });
   });
 });

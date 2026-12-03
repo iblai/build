@@ -47,7 +47,7 @@ export function runTurn({ url, payload, timeoutMs }: TurnRequest): Promise<Frame
       const status = frame.status_code ?? 200;
       if (frame.error || status >= 400) {
         const code = status >= 400 ? status : 500;
-        finish(() => reject(new PlatformError(code, kindOf(code), frame)));
+        finish(() => reject(new PlatformError(code, kindOf(code, frame), frame)));
       } else if (frame.eos === true) finish(() => resolve(frames));
     };
     ws.onerror = () => finish(() => reject(new PlatformError(0, "network", null)));

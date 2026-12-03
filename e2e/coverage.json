@@ -1,8 +1,8 @@
 {
   "version": 2,
   "summary": {
-    "totalCheckpoints": 22,
-    "totalJourneys": 6
+    "totalCheckpoints": 41,
+    "totalJourneys": 9
   },
   "journeys": [
     {
@@ -166,6 +166,112 @@
         {
           "id": "P2",
           "name": "the drawer reaches Profile"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "spec": "journeys/build.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/[projectId]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "BUILD-05",
+          "name": "the first build on a platform sets Base up there and checks its machine"
+        },
+        {
+          "id": "BUILD-06",
+          "name": "before the first request, Base says building uses the platform’s credits"
+        },
+        {
+          "id": "BUILD-01",
+          "name": "the description waits in the chat with the starter attached, and one Send starts the build"
+        },
+        {
+          "id": "BUILD-04",
+          "name": "while the agent works, the request shows its time and the platform’s balance"
+        },
+        {
+          "id": "BUILD-02",
+          "name": "a finished request becomes a version the preview shows, and a screen reader hears it"
+        },
+        {
+          "id": "BUILD-19",
+          "name": "a thin description gets a first version without questions, and the chat lists what was assumed"
+        },
+        {
+          "id": "BUILD-03",
+          "name": "the preview keeps the ready version while a change is built, then switches to it"
+        }
+      ]
+    },
+    {
+      "id": "build-failures",
+      "spec": "journeys/build-failures.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/[projectId]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "BUILD-13",
+          "name": "an empty or too-long description starts nothing and is named beside the box"
+        },
+        {
+          "id": "BUILD-07",
+          "name": "out of credits, the request is refused, the chat says how to add them, and ready versions stay"
+        },
+        {
+          "id": "BUILD-08",
+          "name": "a request that fails on the platform is named, and Try again sends it again"
+        },
+        {
+          "id": "BUILD-09",
+          "name": "a version that does not build is marked failed with the build’s last lines, and Fix it asks the agent"
+        },
+        {
+          "id": "BUILD-10",
+          "name": "stopping the agent shows it stopping, ends the request without a version, and keeps the preview"
+        },
+        {
+          "id": "BUILD-11",
+          "name": "with a typed request unsent, leaving the project or closing the page asks first"
+        },
+        {
+          "id": "BUILD-18",
+          "name": "at 15 minutes of agent time Base stops the request, keeps what was ready, and offers Continue"
+        }
+      ]
+    },
+    {
+      "id": "build-roles",
+      "spec": "journeys/build-roles.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/[projectId]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "BUILD-12",
+          "name": "another admin reads a project read-only, with who can continue it, and cannot send"
+        },
+        {
+          "id": "BUILD-14",
+          "name": "a member is never offered a build, and the platform refuses one asked for directly"
+        },
+        {
+          "id": "BUILD-15",
+          "name": "at 412 px chat and preview are two views, nothing scrolls sideways, and every control is a touch target"
+        },
+        {
+          "id": "BUILD-16",
+          "name": "from the keyboard alone the builder sends, stops the agent and moves between chat and preview"
+        },
+        {
+          "id": "BUILD-17",
+          "name": "an app that needs its own agent changes nothing on the platform, and its first run picks or creates one"
         }
       ]
     }

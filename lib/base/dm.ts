@@ -15,6 +15,7 @@ export type ErrorKind =
   | "notFound"
   | "conflict"
   | "spendCap"
+  | "busy"
   | "server"
   | "network";
 
@@ -37,12 +38,25 @@ const KIND_BY_STATUS: Record<number, ErrorKind> = {
   403: "forbidden",
   404: "notFound",
   409: "conflict",
-  429: "spendCap",
 };
 
-/** The kind of a refusal with `status`; 0 is an unreachable platform. */
-export const kindOf = (status: number): ErrorKind =>
-  status === 0 ? "network" : (KIND_BY_STATUS[status] ?? (status >= 500 ? "server" : "invalid"));
+/** The kind of a refusal with `status` and `body`; 0 is an unreachable platform, a 429 a spend cap only when it says so. */
+export const kindOf = (status: number, body?: unknown): ErrorKind =>
+  status === 0
+    ? "network"
+    : status === 429
+      ? (body as { error_code?: unknown } | null)?.error_code === "spend_cap_exceeded"
+        ? "spendCap"
+        : "busy"
+      : (KIND_BY_STATUS[status] ?? (status >= 500 ? "server" : "invalid"));
+
+/** The kind of any failure: Base's own call's, a data-layer query's (`{ status, data }`, a string status when it never landed), else `server`. */
+export function errorKind(error: unknown): ErrorKind {
+  if (error instanceof PlatformError) return error.kind;
+  const { status, data } = (error ?? {}) as { status?: unknown; data?: unknown };
+  if (typeof status === "number") return kindOf(status, data);
+  return status === "FETCH_ERROR" ? "network" : "server";
+}
 
 type Init = { method?: string; json?: unknown; form?: FormData };
 
@@ -75,7 +89,7 @@ export async function dmFetch<T = unknown>(path: string, init: Init = {}): Promi
       body = text;
     }
   }
-  if (!res.ok) throw new PlatformError(res.status, kindOf(res.status), body);
+  if (!res.ok) throw new PlatformError(res.status, kindOf(res.status, body), body);
   return body as T;
 }
 

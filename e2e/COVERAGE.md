@@ -38,6 +38,25 @@ project, a Pixel 7 viewport); `pnpm test:e2e:all` adds Firefox and WebKit.
 | K10 | pages | an out-of-credits event from an embedded agent opens the credits flow | `journeys/pages.journey.spec.ts` |
 | P1 | mobile | a phone shows every page without sideways overflow | `journeys/mobile.journey.spec.ts` |
 | P2 | mobile | the drawer reaches Profile | `journeys/mobile.journey.spec.ts` |
+| BUILD-05 | build | the first build on a platform sets Base up there and checks its machine | `journeys/build.journey.spec.ts` |
+| BUILD-06 | build | before the first request, Base says building uses the platform’s credits | `journeys/build.journey.spec.ts` |
+| BUILD-01 | build | the description waits in the chat with the starter attached, and one Send starts the build | `journeys/build.journey.spec.ts` |
+| BUILD-04 | build | while the agent works, the request shows its time and the platform’s balance | `journeys/build.journey.spec.ts` |
+| BUILD-02 | build | a finished request becomes a version the preview shows, and a screen reader hears it | `journeys/build.journey.spec.ts` |
+| BUILD-19 | build | a thin description gets a first version without questions, and the chat lists what was assumed | `journeys/build.journey.spec.ts` |
+| BUILD-03 | build | the preview keeps the ready version while a change is built, then switches to it | `journeys/build.journey.spec.ts` |
+| BUILD-13 | build-failures | an empty or too-long description starts nothing and is named beside the box | `journeys/build-failures.journey.spec.ts` |
+| BUILD-07 | build-failures | out of credits, the request is refused, the chat says how to add them, and ready versions stay | `journeys/build-failures.journey.spec.ts` |
+| BUILD-08 | build-failures | a request that fails on the platform is named, and Try again sends it again | `journeys/build-failures.journey.spec.ts` |
+| BUILD-09 | build-failures | a version that does not build is marked failed with the build’s last lines, and Fix it asks the agent | `journeys/build-failures.journey.spec.ts` |
+| BUILD-10 | build-failures | stopping the agent shows it stopping, ends the request without a version, and keeps the preview | `journeys/build-failures.journey.spec.ts` |
+| BUILD-11 | build-failures | with a typed request unsent, leaving the project or closing the page asks first | `journeys/build-failures.journey.spec.ts` |
+| BUILD-18 | build-failures | at 15 minutes of agent time Base stops the request, keeps what was ready, and offers Continue | `journeys/build-failures.journey.spec.ts` |
+| BUILD-12 | build-roles | another admin reads a project read-only, with who can continue it, and cannot send | `journeys/build-roles.journey.spec.ts` |
+| BUILD-14 | build-roles | a member is never offered a build, and the platform refuses one asked for directly | `journeys/build-roles.journey.spec.ts` |
+| BUILD-15 | build-roles | at 412 px chat and preview are two views, nothing scrolls sideways, and every control is a touch target | `journeys/build-roles.journey.spec.ts` |
+| BUILD-16 | build-roles | from the keyboard alone the builder sends, stops the agent and moves between chat and preview | `journeys/build-roles.journey.spec.ts` |
+| BUILD-17 | build-roles | an app that needs its own agent changes nothing on the platform, and its first run picks or creates one | `journeys/build-roles.journey.spec.ts` |
 
 Not covered yet: the Billing tab itself (the SDK shows Credits only to an
 organization with billing enabled; elsewhere `admin/billing` opens on

@@ -22,6 +22,7 @@
     "notFound": "That’s no longer on this platform.",
     "conflict": "Something else is already in progress. Try again in a moment.",
     "spendCap": "This platform has reached its spending limit.",
+    "busy": "The platform is busy. Wait a minute and try again.",
     "server": "The platform didn’t answer. Try again.",
     "network": "Couldn’t reach the platform. Check your connection and try again."
   },
@@ -72,7 +73,12 @@
     "readOnly": "Only {owner} can continue this project.",
     "notFound": "This project isn’t on this platform.",
     "loadFailed": "The project didn’t load.",
-    "addCredits": "Add credits"
+    "addCredits": "Add credits",
+    "starter": {
+      "load": "Base’s starter didn’t load, so building can’t start. Reload the page to try again.",
+      "refused": "The platform refused Base’s starter for this agent, so building can’t start.",
+      "upload": "Base’s starter didn’t upload, so building can’t start. Reload the page to try again."
+    }
   },
   "Preview": {
     "emptyTitle": "No version yet",

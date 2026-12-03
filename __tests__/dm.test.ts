@@ -69,13 +69,29 @@ describe("dmFetch", () => {
     [403, "forbidden"],
     [404, "notFound"],
     [409, "conflict"],
-    [429, "spendCap"],
+    [429, "busy"],
     [500, "server"],
     [503, "server"],
   ])("classifies %i as %s and keeps the body", async (status, kind) => {
     stub("tok", () => json(status, { detail: "x" }));
     const { dmFetch } = await load();
     await expect(dmFetch("/x/")).rejects.toMatchObject({ status, kind, body: { detail: "x" } });
+  });
+
+  it("classifies a 429 as a spend cap only when the platform says so", async () => {
+    stub("tok", () => json(429, { error_code: "spend_cap_exceeded", message: "x" }));
+    const { dmFetch } = await load();
+    await expect(dmFetch("/x/")).rejects.toMatchObject({ status: 429, kind: "spendCap" });
+  });
+
+  it("names a data-layer query's failure by its status, and anything else as the server's", async () => {
+    const { errorKind, PlatformError } = await load();
+    expect(errorKind(new PlatformError(402, "credits", null))).toBe("credits");
+    expect(errorKind({ status: 429, data: { detail: "throttled" } })).toBe("busy");
+    expect(errorKind({ status: 429, data: { error_code: "spend_cap_exceeded" } })).toBe("spendCap");
+    expect(errorKind({ status: "FETCH_ERROR", error: "x" })).toBe("network");
+    expect(errorKind(new TypeError("x"))).toBe("server");
+    expect(errorKind(null)).toBe("server");
   });
 
   it("classifies a failed connection as network", async () => {

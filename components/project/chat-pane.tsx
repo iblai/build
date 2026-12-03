@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { Chat, type ChatConfig } from "@iblai/iblai-js/web-containers/next";
 import {
+  chatActions,
   chatInputSliceActions,
   selectActiveChatMessages,
   selectSessionId,
@@ -19,17 +20,7 @@ import {
 import config from "@/lib/iblai/config";
 import { redirectToAuthSpa } from "@/lib/iblai/auth-utils";
 import { platformPath } from "@/lib/iblai/tenant";
-import { STARTER_UPLOAD } from "@/lib/base/prompts";
-
-/** Base's starter as the text upload the agent restores from (research.md R-B8). */
-async function starterFile(): Promise<File> {
-  const res = await fetch("/base-starter.zip");
-  if (!res.ok) throw new Error(`the starter did not load (${res.status})`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return new File([btoa(binary)], STARTER_UPLOAD, { type: "text/plain" });
-}
+import { starterFile, starterRefusal } from "@/lib/base/upload";
 
 /**
  * The project's chat: the SDK `<Chat>` on the project's own session with Base's agent (R-D3).
@@ -65,7 +56,7 @@ export function ChatPane({
   const axdToken = useAxdToken();
   const { userTenants } = useUserTenants();
   const { visitingTenant } = useVisitingTenant();
-  const { uploadFiles } = useChatFileUpload({ org, userId: me });
+  const { uploadFiles } = useChatFileUpload({ org, userId: me, errorHandler: (message) => onFailure(starterRefusal(message)) });
   const activeSession = useSelector(selectSessionId);
   const status = useSelector(selectStatus);
   const messages = useSelector(selectActiveChatMessages);
@@ -100,7 +91,12 @@ export function ChatPane({
     navigateToExplore: () => router.push(platformPath()),
     navigateToMentor: () => router.push(platformPath()),
     // Base says the credits ran out beside the request and shows how to add them (BUILD-07).
-    on402Error: on402,
+    // The SDK hands a 402 over without ending the turn, so the turn ends here.
+    on402Error: () => {
+      on402();
+      dispatch(chatActions.setStatus("error"));
+      dispatch(chatActions.setStreaming(false));
+    },
   };
 
   if (!seeded || params.get("session") !== sessionId) return null;

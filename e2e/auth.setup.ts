@@ -1,31 +1,15 @@
-import { test as setup, type Locator, type Page } from '@playwright/test';
+import { test as setup, type Page } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import { submitLogin } from './login';
 
 dotenv.config({ path: path.resolve(__dirname, '.env.development') });
 
 const APP_HOST = process.env.APP_HOST || 'http://localhost:3000';
 const AUTH_DIR = 'playwright/.auth';
 
-// The login page is found by structure, not by its copy: a password field, a
-// button named like "password" that reveals it, an email field, a submit
-// button. When the page changes, these four rules are what to update.
-const PASSWORD_FIELD = 'input[type="password"]';
-const PASSWORD_BUTTON = /password/i;
-const EMAIL_FIELD = 'input[type="email"], input[name="email"], input[name="username"]';
-const SUBMIT_BUTTON = /^(continue|sign in|log in)$/i;
-
 setup.setTimeout(120_000);
-
-const visible = (locator: Locator, timeout: number) =>
-  locator.waitFor({ state: 'visible', timeout }).then(() => true, () => false);
-
-/** The page's controls, for the error that says the login page changed. */
-async function controls(page: Page) {
-  const tree = await page.locator('body').ariaSnapshot().catch(() => '');
-  return tree.split('\n').slice(0, 60).join('\n');
-}
 
 export async function signIn(page: Page, email: string, password: string, file: string) {
   // `/` is Base's public landing page; `/start` needs a session, so it sends a visitor to sign in.
@@ -33,30 +17,7 @@ export async function signIn(page: Page, email: string, password: string, file: 
   // AuthProvider sends a signed-out visitor to the login page.
   await page.waitForURL((url) => !url.href.startsWith(APP_HOST), { timeout: 60_000 });
 
-  const passwordBox = page.locator(PASSWORD_FIELD).first();
-  if (!(await visible(passwordBox, 5_000))) {
-    const reveal = page.getByRole('button', { name: PASSWORD_BUTTON }).first();
-    if (await visible(reveal, 30_000)) await reveal.click();
-  }
-  if (!(await visible(passwordBox, 15_000))) {
-    throw new Error(
-      `The login page offers no password sign-in I recognise. Its controls:\n${await controls(page)}\n` +
-        '— update the four resolver rules at the top of e2e/auth.setup.ts, or ask your ibl.ai ' +
-        'operator if the page now needs a code or CAPTCHA.',
-    );
-  }
-  const emailBox = page
-    .locator(EMAIL_FIELD)
-    .or(page.getByRole('textbox', { name: /email|username/i }))
-    .first();
-  await emailBox.fill(email);
-  await passwordBox.fill(password);
-  await passwordBox.press('Enter');
-  // A form that ignores Enter still has a submit button.
-  const submitted = await passwordBox.waitFor({ state: 'hidden', timeout: 3_000 }).then(() => true, () => false);
-  if (!submitted) {
-    await page.getByRole('button', { name: SUBMIT_BUTTON }).first().click({ timeout: 5_000 }).catch(() => {});
-  }
+  const passwordBox = await submitLogin(page, email, password);
 
   try {
     await page.waitForURL((url) => url.href.startsWith(APP_HOST), { timeout: 60_000 });
