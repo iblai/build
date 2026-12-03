@@ -45,6 +45,13 @@ describe("what a turn did", () => {
     expect(cutSummary("  ok  ")).toBe("ok");
     expect(Array.from(cutSummary("😀".repeat(1200))).length).toBe(1000);
   });
+
+  it("keeps a summary as plain text, not the agent's Markdown", () => {
+    expect(cutSummary("## Done\nAssumed a **personal workspace**, *USD* and `en` [docs](https://x.test).")).toBe(
+      "Done\nAssumed a personal workspace, USD and en docs.",
+    );
+    expect(cutSummary("Changed my_file_name.ts and 2*3*4; kept __init__.py")).toBe("Changed my_file_name.ts and 2*3*4; kept __init__.py");
+  });
 });
 
 describe("version records", () => {

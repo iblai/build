@@ -33,8 +33,16 @@ export type Version = {
 
 export const SUMMARY_MAX = 1000;
 
-/** data-model.md `Version.summary`: cut to 1,000 characters on a whole character. */
-export const cutSummary = (text: string) => Array.from(text.trim()).slice(0, SUMMARY_MAX).join("");
+/** The agent's Markdown as plain text: links, headings, bold, italics and code marks lose their syntax. */
+const plain = (text: string) =>
+  text
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/(\*\*|`)(\S(?:[^\n]*?\S)?)\1/g, "$2")
+    .replace(/(^|[\s(])\*(\S(?:[^*\n]*?\S)?)\*(?=[\s.,;:!?)]|$)/gm, "$1$2");
+
+/** data-model.md `Version.summary`: plain text, cut to 1,000 characters on a whole character. */
+export const cutSummary = (text: string) => Array.from(plain(text).trim()).slice(0, SUMMARY_MAX).join("");
 
 /** A tool call as the SDK keeps it on a message. */
 export type ToolCall = { name: string; input?: Record<string, unknown> | null; result?: string | null };
