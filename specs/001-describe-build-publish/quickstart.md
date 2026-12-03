@@ -1,0 +1,53 @@
+# Quickstart: validating Describe, Build, Publish
+
+How to prove feature 001 works, end to end, on a real platform. Journey IDs are the spec's; each
+has exactly one e2e test titled after it.
+
+## Prerequisites
+
+1. A throwaway ibl.ai platform where you are an admin (never `main`), connected with
+   `/iblai-vibe-connect` from this folder, which writes `iblai.env` and `.env.local`.
+2. Credits on that platform.
+3. Two test accounts on it, an admin and a member: `pnpm e2e:accounts`.
+4. Agents' machines on that platform: the first implementation task's probe (R-B0). If it fails,
+   stop here; the feature waits on the platform.
+
+## Run it
+
+```bash
+pnpm install --ignore-scripts
+pnpm dev                      # http://localhost:3000
+```
+
+## Walk the loop by hand
+
+| Step | Expect | Journeys |
+|---|---|---|
+| Signed out, open `/`, type a description, start | sign-in, then a new project on your platform with the description waiting | START-01, START-02 |
+| Start it | first use on the platform: Base sets itself up and says so; the chat shows the agent's work, its running time and the platform's balance | BUILD-05, BUILD-01, BUILD-04, BUILD-06 |
+| Wait for the request to finish | version 1 with what was built and the files changed; a few minutes later the preview shows it, and the address says anyone with it can open it | BUILD-02, PREV-04 |
+| Ask for one change | the preview keeps version 1 until version 2 is ready | BUILD-03 |
+| Switch widths, pick a page, refresh, open in a new tab, sign in there | each works; sign-in happens in the version's own tab | PREV-01…05 |
+| Publish, choosing an address | live at `https://<address>.<zone>`, where sign-in works | PUB-01, PUB-04 |
+| Ask for another change, then publish the changes | "changes not published", then live at the same address | PUB-05 |
+| Take it down and confirm | the address stops serving the app; the project stays | PUB-06 |
+| Open the projects list | every project on the platform, newest first, with its state | PROJ-01, PROJ-02 |
+| As the member, open Base on that platform | "building here needs an admin"; no project shown | PROJ-06, BUILD-14, PUB-09 |
+
+## Gates (constitution V and VI)
+
+```bash
+pnpm typecheck && pnpm lint && pnpm test   # unit tests, ≥ 95 % lines on changed files
+pnpm build
+pnpm test:e2e                              # the journeys, as the admin and the member
+pnpm e2e:coverage                          # ≥ 95 % of app lines, ≥ 6 checkpoints per 1,000
+pnpm qa:check                              # every QA finding answered
+```
+
+Then the whole-app touch test, driven live through `npx @playwright/cli@latest` (headless
+Chrome), one command at a time, at desktop width and at 412 px.
+
+## What "done" names
+
+The announcement names the e2e run it relies on (build, browser, counts) and the platform's
+probe result. A green build without that run is not done.

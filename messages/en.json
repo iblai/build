@@ -1,0 +1,111 @@
+{
+  "Nav": {
+    "home": "Projects",
+    "profile": "Profile",
+    "users": "Users",
+    "analytics": "Analytics",
+    "billing": "Billing",
+    "memory": "Memory",
+    "organization": "Organization",
+    "user": "User",
+    "admin": "Admin",
+    "adminMode": "Admin mode",
+    "base": "Base",
+    "newProject": "New project",
+    "skipToContent": "Skip to content"
+  },
+  "Errors": {
+    "invalid": "The platform didn’t accept that. Check it and try again.",
+    "signedOut": "You’re signed out. Sign in again to continue.",
+    "credits": "This platform is out of credits.",
+    "forbidden": "You don’t have permission to do that on this platform.",
+    "notFound": "That’s no longer on this platform.",
+    "conflict": "Something else is already in progress. Try again in a moment.",
+    "spendCap": "This platform has reached its spending limit.",
+    "server": "The platform didn’t answer. Try again.",
+    "network": "Couldn’t reach the platform. Check your connection and try again."
+  },
+  "AdminOnly": {
+    "title": "Building here needs an admin",
+    "description": "Ask an admin of this platform, or switch to a platform where you’re an admin."
+  },
+  "Projects": {
+    "title": "Projects",
+    "boxLabel": "What do you want to build?",
+    "boxPlaceholder": "A booking page for a small yoga studio, with its classes, prices and a sign-up form.",
+    "start": "Start building",
+    "starting": "Starting…",
+    "credits": "Building uses this platform’s credits.",
+    "empty": "Describe the app first.",
+    "tooLong": "Keep it under {max} characters. This one has {count}.",
+    "listTitle": "On this platform",
+    "noneTitle": "No projects yet",
+    "noneDescription": "Describe an app above and Base builds it here.",
+    "startedBy": "Started by {owner}",
+    "halfMade": "Not finished setting up",
+    "loadFailed": "The projects didn’t load.",
+    "retry": "Try again"
+  },
+  "Setup": {
+    "agent": "Setting up Base on this platform…",
+    "machine": "Checking that Base’s agent can run its machine here…",
+    "unavailable": "Building isn’t available on this platform: its agents can’t run a machine. Ask ibl.ai to turn agents’ machines on."
+  },
+  "Project": {
+    "chat": "Chat",
+    "preview": "Preview",
+    "views": "Chat and preview",
+    "ready": "Your description is in the chat below, with Base’s starter attached. Send it to start building.",
+    "working": "Working · {time}",
+    "balance": "{credits} credits left",
+    "stop": "Stop",
+    "stopping": "Stopping after the agent’s current step…",
+    "stopped": "Stopped. The request ended without a new version.",
+    "limit": "Stopped after 15 minutes. Nothing finished is lost.",
+    "continue": "Continue",
+    "failed": "The request failed on the platform. {reason}",
+    "refused": "The platform refused the request: it’s out of credits.",
+    "retry": "Try again",
+    "noArchive": "The agent changed the app but couldn’t hand this version over.",
+    "otherTab": "The agent is working on this project in another tab.",
+    "leave": "The agent is still working, or your message isn’t sent. Leave this project?",
+    "readOnly": "Only {owner} can continue this project.",
+    "notFound": "This project isn’t on this platform.",
+    "loadFailed": "The project didn’t load.",
+    "addCredits": "Add credits"
+  },
+  "Preview": {
+    "emptyTitle": "No version yet",
+    "emptyDescription": "Each version appears here a few minutes after the agent finishes it.",
+    "version": "Version {n}",
+    "preparing": "Preparing version {n}…",
+    "announce": "Version {n} is ready.",
+    "public": "Anyone with this address can open it.",
+    "open": "Open in a new tab",
+    "frame": "Preview of {name}",
+    "failed": "Version {n} didn’t build: {reason}.",
+    "fix": "Fix it",
+    "lines": "The build’s last lines",
+    "reasons": {
+      "build": "the build failed",
+      "push": "the upload to hosting failed",
+      "timeout": "it took longer than 15 minutes",
+      "canceled": "hosting canceled it",
+      "tooLarge": "its source is over 5 MB",
+      "missing": "the agent shared no archive",
+      "unreadable": "its archive couldn’t be read",
+      "refused": "hosting refused it"
+    },
+    "retry": "Try again"
+  },
+  "Versions": {
+    "open": "Versions ({count})",
+    "title": "Versions",
+    "item": "Version {n}",
+    "changed": "Changed {files}",
+    "otherFiles": "and other files",
+    "preparing": "Preparing",
+    "ready": "Ready",
+    "failed": "Failed"
+  }
+}
