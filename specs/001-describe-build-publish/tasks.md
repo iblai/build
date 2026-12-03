@@ -105,17 +105,17 @@ publish a later version, take it down
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T038 [P] [US2] Journeys PUB-01 to PUB-09 in `e2e/journeys/publish.journey.spec.ts`; PUB-09 with the member account
-- [ ] T039 [P] [US2] Unit tests for publishing and taking down in `__tests__/base-hosting-publish.test.ts`
+- [X] T038 [P] [US2] Journeys PUB-01 to PUB-09 in `e2e/journeys/publish.journey.spec.ts`; PUB-09 with the member account
+- [X] T039 [P] [US2] Unit tests for publishing and taking down in `__tests__/base-hosting-publish.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T040 [US2] Publish in `lib/base/hosting.ts` (research.md R-C1, R-C3; FR-016, FR-019, FR-020; skills `/iblai-api-hosting`, `/iblai-vibe-ops-deploy`): check the address against data-model.md `Project.published` (its subdomain rule and reserved labels) before sending; deploy the chosen version's archive to the published project; put a 409 "already in use" beside the field; allow one publish at a time; store `Project.published`
-- [ ] T041 [US2] Take down in `lib/base/hosting.ts` (research.md R-C4; FR-018; skill `/iblai-api-hosting`): `DELETE …/deployment/{pk}/` on the published project only, then set data-model.md `Project.published` to `null`
-- [ ] T042 [P] [US2] `components/project/publish-dialog.tsx`: the address with a suggestion from the project's name, errors beside the field, progress, then live with its address as a link (PUB-01 to PUB-04, PUB-07, PUB-08)
-- [ ] T043 [P] [US2] `components/project/take-down-dialog.tsx`: one confirmation, asked the same way wherever taking down is offered (FR-018)
-- [ ] T044 [US2] Changes not published on `app/platform/[tenantKey]/projects/[projectId]/page.tsx`: shown when `Project.published.version` is behind `Project.latestReadyVersion` (data-model.md), with Publish changes (PUB-05)
-- [ ] T045 [US2] The strings of US2 in `messages/en.json`
+- [X] T040 [US2] Publish in `lib/base/hosting.ts` (research.md R-C1, R-C3; FR-016, FR-019, FR-020; skills `/iblai-api-hosting`, `/iblai-vibe-ops-deploy`): check the address against data-model.md `Project.published` (its subdomain rule and reserved labels) before sending; deploy the chosen version's archive to the published project; put a 409 "already in use" beside the field; allow one publish at a time; store `Project.published`
+- [X] T041 [US2] Take down in `lib/base/hosting.ts` (research.md R-C4; FR-018; skill `/iblai-api-hosting`): `DELETE …/deployment/{pk}/` on the published project only, then set data-model.md `Project.published` to `null`
+- [X] T042 [P] [US2] `components/project/publish-dialog.tsx`: the address with a suggestion from the project's name, errors beside the field, progress, then live with its address as a link (PUB-01 to PUB-04, PUB-07, PUB-08)
+- [X] T043 [P] [US2] `components/project/take-down-dialog.tsx`: one confirmation, asked the same way wherever taking down is offered (FR-018)
+- [X] T044 [US2] Changes not published on `app/platform/[tenantKey]/projects/[projectId]/page.tsx`: shown when `Project.published.version` is behind `Project.latestReadyVersion` (data-model.md), with Publish changes (PUB-05)
+- [X] T045 [US2] The strings of US2 in `messages/en.json`
 
 **Checkpoint**: the core loop closes: describe → version → publish
 
@@ -130,15 +130,15 @@ left
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T046 [P] [US3] Journeys PROJ-01 to PROJ-09 in `e2e/journeys/projects.journey.spec.ts`; PROJ-06 with the member account
-- [ ] T047 [P] [US3] Unit tests for listing in `__tests__/base-projects-list.test.ts`
+- [X] T046 [P] [US3] Journeys PROJ-01 to PROJ-09 in `e2e/journeys/projects.journey.spec.ts`; PROJ-06 with the member account
+- [X] T047 [P] [US3] Unit tests for listing in `__tests__/base-projects-list.test.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T048 [US3] Listing in `lib/base/projects.ts` (research.md R-D1; FR-021; skills `/iblai-vibe-project`, `/iblai-vibe-user-metadata`): the admin list (`shared=true`, `sort=-updated_at`, `limit`/`offset`) kept to rows whose data-model.md `Project.mentors` include Base's agent; each detail read from its owner (data-model.md `Project.owner_username`, `Project.created_at`, `Project.updated_at`); each state by data-model.md States, a request over 25 minutes old reading as ended
-- [ ] T049 [US3] `components/projects/project-list.tsx`: name, latest version and when, and state; paging, or what it left out; the empty state with the description box; a failed load named with a retry, never an empty list (PROJ-01 to PROJ-04, PROJ-07, PROJ-09)
-- [ ] T050 [US3] The list on `app/platform/[tenantKey]/page.tsx`, above the description box, following the platform switch (PROJ-05) and holding after a reload (PROJ-08)
-- [ ] T051 [US3] The strings of US3 in `messages/en.json`
+- [X] T048 [US3] Listing in `lib/base/projects.ts` (research.md R-D1; FR-021; skills `/iblai-vibe-project`, `/iblai-vibe-user-metadata`): the admin list (`shared=true`, `sort=-updated_at`, `limit`/`offset`) kept to rows whose data-model.md `Project.mentors` include Base's agent; each detail read from its owner (data-model.md `Project.owner_username`, `Project.created_at`, `Project.updated_at`); each state by data-model.md States, a request over 25 minutes old reading as ended
+- [X] T049 [US3] `components/projects/project-list.tsx`: name, latest version and when, and state; paging, or what it left out; the empty state with the description box; a failed load named with a retry, never an empty list (PROJ-01 to PROJ-04, PROJ-07, PROJ-09)
+- [X] T050 [US3] The list on `app/platform/[tenantKey]/page.tsx`, above the description box, following the platform switch (PROJ-05) and holding after a reload (PROJ-08)
+- [X] T051 [US3] The strings of US3 in `messages/en.json`
 
 **Checkpoint**: builders come back to their projects
 
@@ -153,14 +153,14 @@ open it in a new tab, sign in from the preview
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T052 [P] [US4] Journeys PREV-01 to PREV-05 in `e2e/journeys/preview.journey.spec.ts`
+- [X] T052 [P] [US4] Journeys PREV-01 to PREV-05 in `e2e/journeys/preview.journey.spec.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T053 [P] [US4] A version's pages in `lib/base/pages.ts`: routes from the archive's `app/**/page.tsx` entries, read from the zip's central directory with the browser's own APIs, with `__tests__/base-pages.test.ts`
-- [ ] T054 [US4] `components/project/preview-toolbar.tsx`: desktop, tablet and phone widths with the current one marked; the version's pages and a typed path; refresh; open in a new tab at the preview address (PREV-01 to PREV-04)
-- [ ] T055 [US4] Sign-in from the preview in `components/project/preview-pane.tsx` (research.md R-A4; FR-014): on the framed app's `{authExpired: true}` message, open the version in its own tab with a one-line notice (PREV-05)
-- [ ] T056 [US4] The strings of US4 in `messages/en.json`
+- [X] T053 [P] [US4] A version's pages in `lib/base/pages.ts`: routes from the archive's `app/**/page.tsx` entries, read from the zip's central directory with the browser's own APIs, with `__tests__/base-pages.test.ts`
+- [X] T054 [US4] `components/project/preview-toolbar.tsx`: desktop, tablet and phone widths with the current one marked; the version's pages and a typed path; refresh; open in a new tab at the preview address (PREV-01 to PREV-04)
+- [X] T055 [US4] Sign-in from the preview in `components/project/preview-pane.tsx` (research.md R-A4; FR-014): on the framed app's `{authExpired: true}` message, open the version in its own tab with a one-line notice (PREV-05)
+- [X] T056 [US4] The strings of US4 in `messages/en.json`
 
 **Checkpoint**: a version can be checked the way its users will see it
 
@@ -175,14 +175,14 @@ it waiting in a new project
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T057 [P] [US5] Journeys START-01 to START-04 in `e2e/journeys/start.journey.spec.ts`, signed out and as an account whose only platform is `main`
+- [X] T057 [P] [US5] Journeys START-01 to START-04 in `e2e/journeys/start.journey.spec.ts`, signed out and as an account whose only platform is `main`
 
 ### Implementation for User Story 5
 
-- [ ] T058 [P] [US5] The signed-out description in `lib/base/draft.ts` (research.md R-A3): one `sessionStorage` key, read and removed once after sign-in, with `__tests__/base-draft.test.ts`
-- [ ] T059 [US5] The landing page `app/page.tsx`: what Base does and the description box, public and under its own title (START-01); Start saves the draft and signs in with the return path `/start` (START-02)
-- [ ] T060 [US5] `app/start/page.tsx` (research.md R-A2, R-A5; skill `/iblai-vibe-auth`; no skill documents the free-plan redirect): read the draft; one buildable platform → a new project there with the description waiting; several → a choice that never offers `main` (START-03); none → the free-plan offer with the sign-in-email reminder (START-04); no draft after a sign-in in another tab → say why
-- [ ] T061 [US5] The strings of US5 in `messages/en.json`
+- [X] T058 [P] [US5] The signed-out description in `lib/base/draft.ts` (research.md R-A3): one `sessionStorage` key, read and removed once after sign-in, with `__tests__/base-draft.test.ts`
+- [X] T059 [US5] The landing page `app/page.tsx`: what Base does and the description box, public and under its own title (START-01); Start saves the draft and signs in with the return path `/start` (START-02)
+- [X] T060 [US5] `app/start/page.tsx` (research.md R-A2, R-A5; skill `/iblai-vibe-auth`; no skill documents the free-plan redirect): read the draft; one buildable platform → a new project there with the description waiting; several → a choice that never offers `main` (START-03); none → the free-plan offer with the sign-in-email reminder (START-04); no draft after a sign-in in another tab → say why
+- [X] T061 [US5] The strings of US5 in `messages/en.json`
 
 **Checkpoint**: all five stories work on their own
 
@@ -190,10 +190,10 @@ it waiting in a new project
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T062 [P] Bring `AGENTS.md` (the map, the invariants: no `IBLAI_API_KEY`, organization metadata merges, the routes, `lib/base/`, `starter/`) and `README.md` (the workspace's app README shape) up to date for Base
-- [ ] T063 Run the gates from `package.json` and fix any failure at its root: `pnpm typecheck`, `rtk proxy ./node_modules/.bin/oxlint --max-warnings 0`, `pnpm test`, `pnpm build`, `pnpm test:e2e` on the test platform, `pnpm e2e:coverage`, `pnpm qa:check`
-- [ ] T064 The whole-app touch test (`/iblai-vibe-ops-test` → "The whole app, headless"): driven live through `npx @playwright/cli@latest`, headless Chrome, one command at a time, at desktop width and 412 px, alignment measured with `getBoundingClientRect`; findings go to `specs/001-describe-build-publish/qa/`
-- [ ] T065 Walk `specs/001-describe-build-publish/quickstart.md` end to end on the test platform and record the run there (build, browser, counts, the probe result); sweep the run's `E2E`-prefixed agents, projects and hosting projects, never the platform
+- [X] T062 [P] Bring `AGENTS.md` (the map, the invariants: no `IBLAI_API_KEY`, organization metadata merges, the routes, `lib/base/`, `starter/`) and `README.md` (the workspace's app README shape) up to date for Base
+- [X] T063 Run the gates from `package.json` and fix any failure at its root: `pnpm typecheck`, `rtk proxy ./node_modules/.bin/oxlint --max-warnings 0`, `pnpm test`, `pnpm build`, `pnpm test:e2e` on the test platform, `pnpm e2e:coverage`, `pnpm qa:check`
+- [X] T064 The whole-app touch test (`/iblai-vibe-ops-test` → "The whole app, headless"): driven live through `npx @playwright/cli@latest`, headless Chrome, one command at a time, at desktop width and 412 px, alignment measured with `getBoundingClientRect`; findings go to `specs/001-describe-build-publish/qa/`
+- [X] T065 Walk `specs/001-describe-build-publish/quickstart.md` end to end on the test platform and record the run there (build, browser, counts, the probe result); sweep the run's `E2E`-prefixed agents, projects and hosting projects, never the platform
 - [ ] T066 Before a release, `/speckit-qa` over the feature into `specs/001-describe-build-publish/qa/`; its answers come back through `/speckit-converge`
 
 ---

@@ -15,13 +15,18 @@ import { useGetAccountBillingInfoQuery } from "@iblai/iblai-js/data-layer";
 import { PageHeader } from "@/components/page-header";
 import { useErrorText } from "@/components/platform/use-error-text";
 import { cn } from "@/lib/utils";
+import { readArchive } from "@/lib/base/artifacts";
+import { pagesOf } from "@/lib/base/pages";
 import { preparePreview } from "@/lib/base/pipeline";
+import { publishVersion, takeDownPublished } from "@/lib/base/publish";
 import { CONTINUE_REQUEST, fixRequest } from "@/lib/base/prompts";
+import { savedReply, type SavedReply } from "@/lib/base/history";
 import { detailOf, readRecords, saveDetail, type ProjectDetail, type ProjectRow } from "@/lib/base/projects";
 import { BEAT_MS, LIMIT_MS, elapsed, isRunning, useLeaveGuard, type Outcome } from "@/lib/base/request";
 import { cutSummary, preparing, readTurn, saveVersion, versionsOf, type Version } from "@/lib/base/versions";
 import { ChatPane } from "./chat-pane";
 import { PreviewPane } from "./preview-pane";
+import { PublishBar } from "./publish-bar";
 import { StatusBar, type Notice } from "./status-bar";
 
 type Stop = "stopped" | "stopped-at-limit";
@@ -53,9 +58,14 @@ export function Workspace({
   const [detail, setDetail] = useState(initialDetail);
   const detailRef = useRef(initialDetail);
   const [versions, setVersions] = useState(initialVersions);
+  const versionsRef = useRef(versions);
+  versionsRef.current = versions;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [stopping, setStopping] = useState(false);
   const [view, setView] = useState<"chat" | "preview">("chat");
+  // The version a publish is putting live, and how the last one failed (US2).
+  const [publishing, setPublishing] = useState<number | null>(null);
+  const [publishError, setPublishError] = useState<unknown>(null);
 
   // Every write of the detail goes in order, each with the latest local copy (R-D4: one writer).
   const writes = useRef<Promise<unknown>>(Promise.resolve());
@@ -108,25 +118,37 @@ export function Workspace({
 
   const ended = useCallback(async () => {
     const { status: last, streamed: turnMessage } = latest.current;
-    const outcome: Outcome = refused.current
+    let outcome: Outcome = refused.current
       ? "refused-for-credits"
       : (stopReason.current ?? (last === "error" ? "failed" : "finished"));
     stopReason.current = null;
     refused.current = false;
     setStopping(false);
+    let reply: SavedReply = { content: turnMessage?.content ?? "", calls: turnMessage?.toolCalls ?? [] };
+    // The chat errored, yet the platform may have finished the turn: its saved reply decides.
+    const since = detailRef.current.request?.startedAt;
+    if (outcome === "failed" && since) {
+      const saved = await savedReply(org, me, detailRef.current.sessionId, since).catch(() => null);
+      const archive = saved && readTurn(saved.calls).archive;
+      const known = archive && "artifactId" in archive && versionsRef.current.some((v) => v.artifactId === archive.artifactId);
+      if (saved && archive && !known) {
+        outcome = "finished";
+        reply = saved;
+      }
+    }
     const endedAt = new Date().toISOString();
 
     let version: Version | null = null;
     let next: Notice | null = outcome === "finished" ? null : { kind: outcome };
     if (outcome === "finished") {
-      const turn = readTurn(turnMessage?.toolCalls ?? []);
+      const turn = readTurn(reply.calls);
       const archive = turn.archive;
       if (archive) {
         const shared = "artifactId" in archive;
         version = {
           n: detailRef.current.latestVersion + 1,
           at: endedAt,
-          summary: cutSummary(turnMessage?.content ?? ""),
+          summary: cutSummary(reply.content),
           files: turn.files,
           otherFiles: turn.otherFiles,
           artifactId: shared ? archive.artifactId : null,
@@ -153,7 +175,7 @@ export function Workspace({
     setNotice(next);
     void billing.refetch();
     if (version?.preview.status === "preparing") void prepare(version);
-  }, [org, row.id, update, prepare, errorText, billing]);
+  }, [org, me, row.id, update, prepare, errorText, billing]);
 
   // The chat's turns, as Base's requests: a start, then one end (owner only).
   const wasActive = useRef(active);
@@ -233,7 +255,27 @@ export function Workspace({
     if (last?.content) send(last.content);
   };
 
-  useLeaveGuard(owner && (active || !!typed?.trim()), t("leave"));
+  // One publish at a time from this tab; a second tab's in flight is refused by hosting (PUB-07).
+  const publish = async (subdomain: string) => {
+    const version = versions.find((v) => v.n === detailRef.current.latestReadyVersion);
+    if (!version || publishing !== null) return;
+    setPublishing(version.n);
+    setPublishError(null);
+    try {
+      await publishVersion({ org, owner: me, version, subdomain, detail: () => detailRef.current, update });
+    } catch (error) {
+      setPublishError(error);
+    } finally {
+      setPublishing(null);
+    }
+  };
+  const readPages = useCallback(async (artifactId: number) => pagesOf(await readArchive(org, row.owner_username, artifactId)), [org, row.owner_username]);
+  const takeDown = async () => {
+    await takeDownPublished({ org, owner: me, detail: () => detailRef.current, update });
+    setPublishError(null);
+  };
+
+  useLeaveGuard(owner && (active || !!typed?.trim() || publishing !== null), t("leave"));
   useEffect(() => {
     document.title = `${row.name} · Base`;
   }, [row.name]);
@@ -305,6 +347,20 @@ export function Workspace({
               send(fixRequest(v.n, reason, v.preview.logTail ?? ""));
             }}
             onRetry={(v) => void prepare({ ...v, preview: preparing() })}
+            readPages={readPages}
+            publish={
+              <PublishBar
+                name={row.name}
+                preview={detail.preview}
+                published={detail.published}
+                latestReadyVersion={detail.latestReadyVersion}
+                owner={owner}
+                publishing={publishing}
+                error={publishError}
+                onPublish={(subdomain) => void publish(subdomain)}
+                onTakeDown={takeDown}
+              />
+            }
           />
         </section>
       </div>

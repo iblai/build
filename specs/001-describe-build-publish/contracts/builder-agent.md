@@ -48,7 +48,7 @@ agent says so and builds what it can (spec edge cases).
 
 | Base reads | From | Missing or wrong |
 |---|---|---|
-| The request finished | the chat stream's end | stopped, failed or refused: no version (BUILD-08, BUILD-10) |
+| The request finished | the chat stream's end; after an error, the session's saved reply | stopped, failed or refused: no version (BUILD-08, BUILD-10); an error after a saved reply with an archive: the version (BUILD-20) |
 | Files changed | the request's `write_file`/`edit_file` arguments; "and other files" from an `execute` result | none listed: the version shows no file list |
 | The archive | the request's `share_files` of `.base/out/v<n>.zip`, ≤ 5 MiB | no archive: "the agent could not build this time", with a retry; over 5 MiB: the version fails with that reason |
 | The summary | the agent's last message | Base shows the message as written |

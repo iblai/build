@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ExternalLink, History } from "lucide-react";
+import { ExternalLink, History, LogIn } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { Hosted } from "@/lib/base/projects";
 import type { PreviewProblem, Version } from "@/lib/base/versions";
 import { VersionList } from "./version-list";
+import { PreviewToolbar, WIDTHS, type Width } from "./preview-toolbar";
 
 /** Failures the agent can fix in the app's files; hosting's own are tried again (FR-006). */
 const AGENT_FIXES = new Set<PreviewProblem>(["build", "tooLarge", "missing"]);
@@ -25,6 +26,8 @@ export function PreviewPane({
   owner,
   onFix,
   onRetry,
+  publish,
+  readPages,
 }: {
   name: string;
   preview: Hosted | null;
@@ -33,6 +36,10 @@ export function PreviewPane({
   owner: boolean;
   onFix: (version: Version) => void;
   onRetry: (version: Version) => void;
+  /** Publishing's controls, last in the toolbar (US2). */
+  publish?: ReactNode;
+  /** A version's pages, read from its archive by its id (PREV-02). */
+  readPages?: (artifactId: number) => Promise<string[]>;
 }) {
   const t = useTranslations("Preview");
   const list = useTranslations("Versions");
@@ -48,6 +55,42 @@ export function PreviewPane({
   }, [latestReadyVersion, t]);
 
   const failure = newer?.preview.status === "failed" ? newer : null;
+
+  // How the builder looks at the ready version: width, page, reloads, and whether it asked to sign in.
+  const [width, setWidth] = useState<Width>("desktop");
+  const [path, setPath] = useState("/");
+  const [reloads, setReloads] = useState(0);
+  const [signIn, setSignIn] = useState(false);
+  const [pages, setPages] = useState<string[] | null>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const site = preview?.siteUrl.replace(/\/$/, "") ?? "";
+  const href = `${site}${path}`;
+
+  const artifactId = ready?.artifactId ?? null;
+  useEffect(() => {
+    setPages(null);
+    if (artifactId === null || !readPages) return;
+    let current = true;
+    // A version whose pages cannot be read still opens at any typed path.
+    readPages(artifactId)
+      .then((found) => current && setPages(found))
+      .catch(() => current && setPages(["/"]));
+    return () => {
+      current = false;
+    };
+  }, [artifactId, readPages]);
+
+  // The SDK in a frame cannot sign in; it asks its parent instead (research.md R-A4; FR-014).
+  useEffect(() => {
+    if (!site) return;
+    const origin = new URL(site).origin;
+    const listen = (event: MessageEvent) => {
+      if (event.source === frame.current?.contentWindow && event.origin === origin && (event.data as { authExpired?: unknown } | null)?.authExpired === true) setSignIn(true);
+    };
+    window.addEventListener("message", listen);
+    return () => window.removeEventListener("message", listen);
+  }, [site]);
+  useEffect(() => setSignIn(false), [ready?.n, path, reloads]);
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[var(--sidebar-bg,#fafbfc)]">
       <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--border-color,#e5e7eb)] bg-white px-4 py-2 text-sm">
@@ -77,6 +120,7 @@ export function PreviewPane({
             </SheetContent>
           </Sheet>
         ) : null}
+        {publish}
       </div>
       {failure ? (
         <div role="alert" className="flex shrink-0 flex-col gap-2 border-b border-[var(--border-color,#e5e7eb)] bg-white px-4 py-3 text-sm text-gray-700">
@@ -101,12 +145,44 @@ export function PreviewPane({
       ) : null}
       <div className="flex min-h-0 flex-1 flex-col p-3">
         {ready && preview ? (
-          <iframe
-            key={ready.n}
-            src={preview.siteUrl}
-            title={t("frame", { name })}
-            className="size-full flex-1 rounded-lg border border-[var(--border-color,#e5e7eb)] bg-white"
-          />
+          <>
+            <PreviewToolbar
+              width={width}
+              onWidth={setWidth}
+              path={path}
+              onPath={setPath}
+              pages={pages}
+              onRefresh={() => setReloads((n) => n + 1)}
+              href={href}
+            />
+            {/* A tablet or phone width is that width exactly, scrolled sideways in a narrower pane. */}
+            <div className="flex min-h-0 flex-1 overflow-x-auto">
+              <div
+                data-testid="preview-viewport"
+                className="mx-auto flex h-full min-h-0 shrink-0 flex-col"
+                style={{ width: WIDTHS[width] ?? "100%" }}
+              >
+              {signIn ? (
+                <div className="flex size-full flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-[var(--border-color,#e5e7eb)] bg-white p-6 text-center text-sm text-gray-700">
+                  <p>{t("signIn")}</p>
+                  <a href={href} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    <LogIn aria-hidden />
+                    {t("openToSignIn")}
+                  </a>
+                </div>
+              ) : null}
+              {/* Kept while the notice shows: a page, width or refresh reloads it, and it may ask again. */}
+              <iframe
+                ref={frame}
+                key={`${ready.n}:${path}:${reloads}`}
+                src={href}
+                title={t("frame", { name })}
+                hidden={signIn}
+                className="size-full flex-1 rounded-lg border border-[var(--border-color,#e5e7eb)] bg-white"
+              />
+              </div>
+            </div>
+          </>
         ) : (
           <EmptyState title={t("emptyTitle")} description={t("emptyDescription")} />
         )}

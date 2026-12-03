@@ -48,6 +48,7 @@ project, a Pixel 7 viewport); `pnpm test:e2e:all` adds Firefox and WebKit.
 | BUILD-13 | build-failures | an empty or too-long description starts nothing and is named beside the box | `journeys/build-failures.journey.spec.ts` |
 | BUILD-07 | build-failures | out of credits, the request is refused, the chat says how to add them, and ready versions stay | `journeys/build-failures.journey.spec.ts` |
 | BUILD-08 | build-failures | a request that fails on the platform is named, and Try again sends it again | `journeys/build-failures.journey.spec.ts` |
+| BUILD-20 | build-failures | a request whose chat errors after the agent finished still becomes a version, as the platform saved it | `journeys/build-failures.journey.spec.ts` |
 | BUILD-09 | build-failures | a version that does not build is marked failed with the build’s last lines, and Fix it asks the agent | `journeys/build-failures.journey.spec.ts` |
 | BUILD-10 | build-failures | stopping the agent shows it stopping, ends the request without a version, and keeps the preview | `journeys/build-failures.journey.spec.ts` |
 | BUILD-11 | build-failures | with a typed request unsent, leaving the project or closing the page asks first | `journeys/build-failures.journey.spec.ts` |
@@ -57,6 +58,33 @@ project, a Pixel 7 viewport); `pnpm test:e2e:all` adds Firefox and WebKit.
 | BUILD-15 | build-roles | at 412 px chat and preview are two views, nothing scrolls sideways, and every control is a touch target | `journeys/build-roles.journey.spec.ts` |
 | BUILD-16 | build-roles | from the keyboard alone the builder sends, stops the agent and moves between chat and preview | `journeys/build-roles.journey.spec.ts` |
 | BUILD-17 | build-roles | an app that needs its own agent changes nothing on the platform, and its first run picks or creates one | `journeys/build-roles.journey.spec.ts` |
+| PUB-01 | publish | a ready version never published asks for its address, suggested from the project’s name | `journeys/publish.journey.spec.ts` |
+| PUB-02 | publish | an address the platform does not allow is named beside the field, and nothing is sent | `journeys/publish.journey.spec.ts` |
+| PUB-03 | publish | an address someone already uses is named taken beside the field, and nothing is published | `journeys/publish.journey.spec.ts` |
+| PUB-04 | publish | a free address goes live with its address as a link, and the app opens there and signs in | `journeys/publish.journey.spec.ts` |
+| PUB-05 | publish | a newer ready version shows as changes not published, and publishing them puts it live at the same address | `journeys/publish.journey.spec.ts` |
+| PUB-06 | publish | taking the app down frees its address and keeps the project, and publishing again asks for an address | `journeys/publish.journey.spec.ts` |
+| PUB-07 | publish | while a publish is in progress, publishing again starts no second one | `journeys/publish.journey.spec.ts` |
+| PUB-08 | publish | a publish that fails is named with Try again, and the address keeps serving what it served | `journeys/publish.journey.spec.ts` |
+| PUB-09 | publish | a member is never offered publishing, and the platform refuses one asked for directly | `journeys/publish.journey.spec.ts` |
+| PROJ-01 | projects | Base lists every project, most recently worked on first, with its latest version, when, and state | `journeys/projects.journey.spec.ts` |
+| PROJ-02 | projects | a project opens from the list with its chat and its latest ready version in the preview | `journeys/projects.journey.spec.ts` |
+| PROJ-03 | projects | a platform with no projects says there are none yet, and offers the description box | `journeys/projects.journey.spec.ts` |
+| PROJ-04 | projects | past one page, the list offers the next | `journeys/projects.journey.spec.ts` |
+| PROJ-05 | projects | switching platform changes the address, and the list shows only that platform’s projects | `journeys/projects.journey.spec.ts` |
+| PROJ-06 | projects | a member is told building needs an admin, sees no project, and the platform refuses them the list | `journeys/projects.journey.spec.ts` |
+| PROJ-07 | projects | a list that fails to load is named with a retry, never shown empty | `journeys/projects.journey.spec.ts` |
+| PROJ-08 | projects | after a reload the project, its versions, chat, publish state and request in progress are as the platform holds them | `journeys/projects.journey.spec.ts` |
+| PROJ-09 | projects | two projects at work both show as building, and each request goes on without the other | `journeys/projects.journey.spec.ts` |
+| PREV-01 | preview | the preview redraws at desktop, tablet and phone width, the picked one marked | `journeys/preview.journey.spec.ts` |
+| PREV-02 | preview | one of the version’s pages, or a typed path, opens in the preview | `journeys/preview.journey.spec.ts` |
+| PREV-03 | preview | Refresh reloads the same page of the same version | `journeys/preview.journey.spec.ts` |
+| PREV-04 | preview | the version opens in a new tab at the project’s preview address, which anyone with it can open | `journeys/preview.journey.spec.ts` |
+| PREV-05 | preview | an app with sign-in opens in its own tab to sign in, and comes back signed in | `journeys/preview.journey.spec.ts` |
+| START-01 | start | base.iblai.me says what Base does and offers the box, under its own title, signed out | `journeys/start.journey.spec.ts` |
+| START-02 | start | a description typed signed out waits in a new project after sign-in in the same tab, started with one action | `journeys/start.journey.spec.ts` |
+| START-03 | start | an admin of several platforms chooses where to build before the project starts, and is never offered main | `journeys/start.journey.spec.ts` |
+| START-04 | start | with no platform but main, Base offers a free platform, asks for the sign-in email at checkout, and builds nothing | `journeys/start.journey.spec.ts` |
 
 Not covered yet: the Billing tab itself (the SDK shows Credits only to an
 organization with billing enabled; elsewhere `admin/billing` opens on

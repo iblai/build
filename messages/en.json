@@ -41,11 +41,26 @@
     "tooLong": "Keep it under {max} characters. This one has {count}.",
     "listTitle": "On this platform",
     "noneTitle": "No projects yet",
-    "noneDescription": "Describe an app above and Base builds it here.",
-    "startedBy": "Started by {owner}",
+    "noneDescription": "Describe an app below and Base builds it here.",
+    "startedBy": "by {owner}",
     "halfMade": "Not finished setting up",
     "loadFailed": "The projects didn’t load.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "latest": "Version {n} · {when}",
+    "noVersion": "Started {when}",
+    "more": "Show more",
+    "loadingMore": "Loading…",
+    "moreFailed": "The next projects didn’t load.",
+    "states": {
+      "building": "Building",
+      "preparing": "Preparing a version",
+      "failed": "Last version failed",
+      "behind": "Changes not published",
+      "live": "Published",
+      "ready": "Ready",
+      "new": "No version yet",
+      "unfinished": "Not finished setting up"
+    }
   },
   "Setup": {
     "agent": "Setting up Base on this platform…",
@@ -102,7 +117,19 @@
       "unreadable": "its archive couldn’t be read",
       "refused": "hosting refused it"
     },
-    "retry": "Try again"
+    "retry": "Try again",
+    "width": "Width",
+    "widths": {
+      "desktop": "Desktop",
+      "tablet": "Tablet",
+      "phone": "Phone"
+    },
+    "page": "Page",
+    "path": "Path",
+    "refresh": "Refresh",
+    "newTab": "Open this page in a new tab",
+    "signIn": "This version asks you to sign in, which works in its own tab.",
+    "openToSignIn": "Open it to sign in"
   },
   "Versions": {
     "open": "Versions ({count})",
@@ -113,5 +140,54 @@
     "preparing": "Preparing",
     "ready": "Ready",
     "failed": "Failed"
+  },
+  "Publish": {
+    "publish": "Publish",
+    "publishChanges": "Publish changes",
+    "title": "Publish {name}",
+    "firstDescription": "Version {n} goes live at the address you choose. Later versions publish to the same address.",
+    "changesDescription": "Version {n} replaces version {live} at {address}.",
+    "address": "Address",
+    "problems": {
+      "empty": "Choose an address.",
+      "format": "Use lowercase letters, digits and dashes, up to 63 characters, starting and ending with a letter or digit.",
+      "reserved": "That address is reserved. Choose another.",
+      "taken": "Someone already uses that address. Choose another."
+    },
+    "publishing": "Publishing version {n}. It takes a few minutes; keep this tab open.",
+    "busy": "A publish of this app is already in progress.",
+    "failedFirst": "Version {n} didn’t go live: {reason}. Nothing was published.",
+    "failedLater": "Version {n} didn’t go live: {reason}. {address} still serves version {live}.",
+    "liveNow": "Version {n} is live.",
+    "live": "Live",
+    "liveVersion": "version {n}",
+    "behind": "Changes not published",
+    "public": "Anyone with this address can open it.",
+    "cancel": "Cancel",
+    "close": "Close",
+    "retry": "Try again",
+    "takeDown": "Take down",
+    "takeDownTitle": "Take {name} down?",
+    "takeDownDescription": "{address} stops serving the app, and the address is freed for anyone. The project and its versions stay.",
+    "takingDown": "Taking down…",
+    "leave": "A publish is in progress. Leave this project?"
+  },
+  "Landing": {
+    "title": "Describe an app. Base builds it.",
+    "lead": "An ibl.ai agent builds your app on your ibl.ai platform, with its sign-in, agents and admin pages. You watch it work, try every version, and publish the one you like.",
+    "signIn": "Sign in",
+    "signedIn": "Your projects"
+  },
+  "Start": {
+    "title": "Where to build",
+    "loading": "Signing you in…",
+    "choose": "Which platform do you build on?",
+    "chooseHint": "You’re an admin of these platforms. Your project starts on the one you pick.",
+    "noPlatformTitle": "Building needs a platform of your own",
+    "noPlatform": "Base builds on an ibl.ai platform where you’re an admin. You can create one on the free plan.",
+    "createPlatform": "Create a platform on the free plan",
+    "sameEmail": "At checkout, use the email you sign in with, so the new platform is yours.",
+    "lostTitle": "Your description didn’t come with you",
+    "lost": "Sign-in finished in another tab, and the description you typed stayed in the first one. Type it again here."
   }
 }

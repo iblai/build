@@ -51,3 +51,27 @@ Chrome), one command at a time, at desktop width and at 412 px.
 
 The announcement names the e2e run it relies on (build, browser, counts) and the platform's
 probe result. A green build without that run is not done.
+
+## Runs
+
+**2026-12-04**, on the test platform as its admin and member test accounts, against `pnpm dev`
+(Next.js 16.4.5, Node 25.6.1) over the working tree on `c8bf039`, Playwright 1.64.1, headless
+Chromium plus the `mobile` project:
+
+- Machine probe (R-B0): passed live, BUILD-05.
+- `pnpm test:e2e`, the whole suite, 1.2 h: 65 passed, 3 failed, 1 skipped, 2 did not run.
+  PROJ-05 skips: no test account administers two platforms. The failures were fixed and their
+  journeys rerun on the fixed tree:
+  - BUILD-02: the SDK ended a turn the platform had finished with status `error`, so Base named
+    it failed and made no version. Base now reads the session's saved reply after an error
+    (`lib/base/history.ts`); new checkpoint BUILD-20, which fails with the read turned off.
+  - BUILD-17: the built app's first sign-in bounced after its setup screen showed; the journey
+    now retries the whole first step.
+  - PROJ-01: the suite had loaded the list's earlier wording.
+- Reruns: BUILD-08, BUILD-20 and PROJ-01 passed (1.5 min); BUILD-01 to BUILD-06, BUILD-19 and
+  BUILD-17 passed with three real builds (23.4 min).
+- `pnpm typecheck`, oxlint, `pnpm test` (152), `pnpm build`, `pnpm e2e:coverage` (13 journeys,
+  69 checkpoints, 100 % of app lines) and `pnpm qa:check` passed.
+- Touch test: driven live, headless Chrome, desktop and 412 px; two defects fixed (a doubled
+  "No version yet" on list rows, dialog titles under the close button).
+- Swept afterwards: `pnpm e2e:sweep --yes` removed 87 E2E projects with their hosting and records; a second dry run lists none.

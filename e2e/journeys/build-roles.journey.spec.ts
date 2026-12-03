@@ -198,16 +198,18 @@ test.describe('build roles journey: the builder', () => {
     await app.goto(`${site}/setup`);
     await app.waitForURL((url) => !url.href.startsWith(site), { timeout: 60_000 });
     await submitLogin(app, process.env.PLAYWRIGHT_USERNAME!, process.env.PLAYWRIGHT_PASSWORD!);
-    // The SDK's first sign-in can bounce through the login page again and land on the home page: back to /setup until it holds.
+    // The SDK's first sign-in can bounce through the login page again, even after /setup showed,
+    // and land on the home page: back to /setup and its first step until the second one holds.
     const named = app.getByRole('heading', { name: 'What is this app called?' });
+    const agentStep = app.getByRole('heading', { name: 'Which agent does the home page talk to?' });
     await expect(async () => {
       await app.waitForURL((url) => url.href.startsWith(site) && !url.pathname.startsWith('/sso-login'), { timeout: 30_000 });
       if (new URL(app.url()).pathname !== '/setup') await app.goto(`${site}/setup`);
       await expect(named).toBeVisible({ timeout: 20_000 });
-    }).toPass({ timeout: 180_000 });
-    await app.getByLabel('App name').fill('E2E help desk');
-    await app.getByRole('button', { name: 'Continue' }).click();
-    await expect(app.getByRole('heading', { name: 'Which agent does the home page talk to?' })).toBeVisible();
+      await app.getByLabel('App name').fill('E2E help desk');
+      await app.getByRole('button', { name: 'Continue' }).click({ timeout: 10_000 });
+      await expect(agentStep).toBeVisible({ timeout: 20_000 });
+    }).toPass({ timeout: 240_000 });
     await expect(app.getByRole('button', { name: 'Create a new agent instead' })).toBeVisible();
     await app.close();
     expect(await madeHere(before)).toEqual([]);

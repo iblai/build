@@ -142,7 +142,7 @@ export function IblaiProviders({ children }: { children: ReactNode }) {
       if (raw) return JSON.parse(raw).user_nicename ?? "";
     } catch { /* ignore */ }
     return "";
-  }, [isInitialized]);
+  }, []);
 
   // The platform in the URL, else the one the last sign-in chose (lib/iblai/tenant.ts).
   const tenantKey = resolveAppTenant();

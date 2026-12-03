@@ -3,7 +3,7 @@
  * named after the Base project, polled until data-model.md's rule says it is done.
  */
 import { dmFetch, PlatformError } from "./dm";
-import { previewSubdomain } from "./names";
+import { previewSubdomain, subdomainProblem } from "./names";
 import type { Hosted } from "./projects";
 import type { PreviewProblem } from "./versions";
 
@@ -90,6 +90,34 @@ export async function deployPreview(
     } catch (error) {
       if (preview || attempt >= 5 || !addressTaken(error)) throw error;
     }
+  }
+}
+
+/** Why an address cannot be published to: named beside the field, and nothing is published (PUB-02, PUB-03). */
+export class AddressProblem extends Error {
+  constructor(readonly reason: "empty" | "format" | "reserved" | "taken") {
+    super(`address ${reason}`);
+    this.name = "AddressProblem";
+  }
+}
+
+/** Deploys to the project's published app: the first publish checks and takes `subdomain`, later ones keep the address (FR-016, FR-019). */
+export async function deployPublished(
+  org: string,
+  owner: string,
+  slug: string,
+  zip: Blob,
+  published: Hosted | null,
+  subdomain: string,
+): Promise<{ row: HostingRow; hosted: Hosted }> {
+  const problem = published ? null : subdomainProblem(subdomain);
+  if (problem) throw new AddressProblem(problem);
+  try {
+    const row = await deploy(org, owner, slug, zip, published ? undefined : subdomain);
+    return { row, hosted: published ?? { project: slug, hostingPk: row.id, subdomain, siteUrl: row.site_url } };
+  } catch (error) {
+    if (!published && addressTaken(error)) throw new AddressProblem("taken");
+    throw error;
   }
 }
 

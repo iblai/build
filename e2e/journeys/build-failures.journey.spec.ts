@@ -16,10 +16,10 @@ import {
 
 /**
  * Build failures journey — how a request or a version goes wrong, and that Base says so with the
- * next step (spec 001: BUILD-07 to BUILD-11, BUILD-13, BUILD-18). As the admin.
+ * next step (spec 001: BUILD-07 to BUILD-11, BUILD-13, BUILD-18, BUILD-20). As the admin.
  *
  * The platform cannot be steered into running out of credits, failing a request, a build that
- * fails on demand or 15 minutes of agent time, so BUILD-07, -08, -09 and -18 answer the request
+ * fails on demand or 15 minutes of agent time, so BUILD-07, -08, -09, -18 and -20 answer the request
  * on the chat socket, or serve the project's records, as the platform would; every other step
  * is live. Each test starts its own project, never sent to the agent unless it says so.
  */
@@ -82,6 +82,40 @@ test.describe('build failures journey', () => {
     await showsVersion(page, 1);
   });
 
+  test('BUILD-20 · a request whose chat errors after the agent finished still becomes a version, as the platform saved it', async ({ page }) => {
+    await answerRequests(page, (ws) => ws.send(JSON.stringify({ error: 'Internal error', status_code: 500 })));
+    await readyProject(page, 'a page that says hello');
+    // The platform's session, as it is once the agent finished and handed the archive over.
+    const share = { id: 'c1', name: 'share_files', args: { paths: ['/workspace/.base/out/v2.zip'] } };
+    const shared = 'Shared /workspace/.base/out/v2.zip with the user as artifact 999999999 (v2.zip)';
+    await page.route(/\/api\/ai-mentor\/orgs\/[^/]+\/users\/[^/]+\/sessions\/[^/?]+\/$/, (route) =>
+      route.request().method() !== 'GET'
+        ? route.continue()
+        : route.fulfill({
+            json: {
+              count: 1,
+              results: [
+                {
+                  type: 'ai',
+                  content: 'Version 2 adds a contact form.',
+                  timestamp: new Date().toISOString().replace('T', ' ').replace('Z', '000+00:00'),
+                  additional_kwargs: {
+                    __intermediate_messages__: [
+                      { type: 'ai', data: { type: 'ai', tool_calls: [share] } },
+                      { type: 'tool', data: { type: 'tool', name: 'share_files', tool_call_id: 'c1', content: shared } },
+                    ],
+                  },
+                },
+              ],
+            },
+          }),
+    );
+    await composer(page).fill('Add a contact form.');
+    await composer(page).press('Enter');
+    await expect(page.getByRole('button', { name: 'Versions (2)' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('The request failed on the platform.')).toHaveCount(0);
+  });
+
   test('BUILD-09 · a version that does not build is marked failed with the build’s last lines, and Fix it asks the agent', async ({ page }) => {
     const sent = await answerRequests(page, (ws) => ws.send(JSON.stringify({ error: 'Payment required', status_code: 402 })));
     const id = await startProject(page, description('a page that says hello'));
@@ -98,7 +132,7 @@ test.describe('build failures journey', () => {
     await expect(failure).toContainText('Command "pnpm run build" exited with 1');
     await failure.getByText('The build’s last lines').click();
     await expect(failure.locator('pre')).toHaveText(lines);
-    await expect(page.getByRole('region', { name: 'Preview' }).locator('iframe')).toHaveAttribute('src', SEEDED_SITE);
+    await expect(page.getByRole('region', { name: 'Preview' }).locator('iframe')).toHaveAttribute('src', `${SEEDED_SITE}/`);
     await failure.getByRole('button', { name: 'Fix it' }).click();
     await expect.poll(() => sent.at(-1)?.prompt ?? '').toContain('Version 2 did not build on hosting: the build failed: Command "pnpm run build" exited with 1');
     expect(sent.at(-1)?.prompt).toContain("Property 'title' does not exist");

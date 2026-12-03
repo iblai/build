@@ -1,5 +1,5 @@
 
-import { describe, it, expect } from "vitest";
+import { assert, describe, it, expect } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "fs";
 import { resolve, dirname, join } from "path";
 
@@ -53,12 +53,12 @@ describe.skipIf(!nodeModulesExist)("@source paths", () => {
   for (const { file, path: srcPath, resolved } of sourceDirectives) {
     const relFile = file.split(/[/\\]app[/\\]/).pop() ?? file;
     it(`@source "${srcPath}" in ${relFile} should resolve to an existing path`, () => {
-      expect(
+      assert(
         existsSync(resolved),
         `Path does not exist: ${resolved}\n` +
           `Referenced in: ${file}\n` +
           `Hint: run pnpm install to populate node_modules`,
-      ).toBe(true);
+      );
     });
   }
 });

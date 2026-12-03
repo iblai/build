@@ -76,7 +76,7 @@ self.addEventListener('fetch', (event) => {
             cache.put(request, response.clone());
           }
           return response;
-        } catch (error) {
+        } catch {
           console.log('[SW] Network failed, no cache:', request.url);
           return getOfflineFallback(request);
         }

@@ -116,10 +116,13 @@ export const SEEDED_SITE = 'https://e2e-seeded-preview.iblai.me';
 
 /**
  * Serves project `id`'s records with `versions` in them, and a preview showing `ready`, on top of
- * what the platform holds: a project in the state a live build would leave, without one.
+ * what the platform holds: a project in the state a live build would leave, without one. The
+ * page's writes are answered as the platform would and kept from it, so the seed never lands in
+ * the project's real records.
  */
 export async function seedVersions(page: Page, id: number, versions: ReturnType<typeof version>[], ready: number | null) {
   await page.route(/\/api\/core\/users\/platform-metadata\/\?/, async (route) => {
+    if (route.request().method() === 'PATCH') return route.fulfill({ json: route.request().postDataJSON() });
     if (route.request().method() !== 'GET') return route.continue();
     const response = await route.fetch();
     const body = await response.json();

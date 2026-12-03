@@ -57,6 +57,7 @@ projects list.
 17. **BUILD-17** — **Given** a description of an app that needs its own agent (a help desk, say), **When** its first version is ready, **Then** nothing on the platform has changed besides the app's deploys, and the app's first-run screen lets the builder pick or create its agent.
 18. **BUILD-18** — **Given** a request that reaches 15 minutes of agent time, **When** the limit is reached, **Then** Base stops it as in BUILD-10, versions already ready stay, and the chat offers Continue, which asks the agent to carry on.
 19. **BUILD-19** — **Given** a thin description ("a CRM"), **When** the agent finishes, **Then** the first version exists without the agent having asked anything first, and the chat lists what the agent assumed.
+20. **BUILD-20** — **Given** the agent finished a request and handed its version over, **When** the chat reports an error anyway (the connection dropped, a late error), **Then** the version appears as the platform saved it, and no failure is shown.
 
 ---
 

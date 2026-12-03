@@ -78,7 +78,7 @@ test.describe('build journey', () => {
     await expect(pane.getByText('Anyone with this address can open it.')).toBeVisible();
     await pane.getByRole('button', { name: 'Versions (1)' }).click();
     const sheet = page.getByRole('dialog', { name: 'Versions' });
-    await expect(sheet.getByText('Ready')).toBeVisible();
+    await expect(sheet.getByText('Ready', { exact: true })).toBeVisible();
     await expect(sheet.getByText(/^Changed /)).toBeVisible();
     await page.keyboard.press('Escape');
   });

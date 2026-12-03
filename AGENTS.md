@@ -10,12 +10,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-This project is built on the ibl.ai platform using the `@iblai/iblai-js` SDK.
-It was scaffolded from **vibe-starter** and already has: SSO sign-in, a home
-page that chats with the app's agent, an agents browser, profile with app
-preferences, an admin area (users, analytics, billing, memory, organization)
-that only org admins see, typed per-user and per-org settings on the
-platform, and a first-run `/setup`.
+This is **Base**: someone describes an app, an ibl.ai agent builds it on their
+own ibl.ai platform, they try each version in a preview and publish the one they
+like (spec `specs/001-describe-build-publish/`). It is built on the `@iblai/iblai-js`
+SDK, from **vibe-starter**, and holds no platform API token: every call goes from
+the browser with the signed-in admin's session. The app Base's agent builds starts
+from `starter/`, packed into `public/base-starter.zip`.
 
 ## Decisions (from /iblai-vibe-start)
 
@@ -101,35 +101,34 @@ components), the wiring in BRAND.md.
 
 | Where | What |
 |---|---|
-| `app/(app)/page.tsx` | Home: SDK `<Chat>` with the app's agent (`?agent=` → env → org setting); `?session=` restores, `?new=` starts fresh; the `key` is the only legitimate remount. Empty state when no agent. |
-| `app/(app)/agents/page.tsx` | SDK `AgentSearch`; clicking a card opens it on `/` |
-| `app/(app)/profile/page.tsx` | SDK `Profile` + `AppPreferences` (per-user settings) |
-| `app/(app)/account/page.tsx`, `notifications/` | SDK `Account`, `NotificationDisplay` |
-| `app/(app)/admin/**` | Admin mode only: users (+ invites), analytics tabs, billing, memory, organization (+ `OrgSettingsForm`) |
-| `app/setup/` | First-run: name the app, pick/create the agent → org metadata. Admins only; no navbar. |
-| `app/api/admin/**` | Server routes: `requireAdmin` (forwarded session token → `token/verify/`) then `Api-Token` calls |
-| `lib/iblai/config.ts` | Env accessors; `apiKey()` is server-only |
-| `lib/iblai/tenant.ts` | `resolveAppTenant()`, `readTenants()`, `isTenantAdmin()` (not the SDK's `useIsAdmin`) |
-| `lib/iblai/admin-mode.tsx` | `AdminModeProvider` / `useAdminMode` — the User/Admin view |
-| `lib/iblai/metadata.ts` (+ `metadata-core.ts`) | `useUserSettings`, `useOrgSettings` — namespaced under `apps.<slug>`; org writes GET-merge-PUT |
-| `lib/iblai/platform.ts` | `platformFetch`, `verifyCaller`, `requireAdmin`, `platformFailure` |
-| `lib/iblai/admin-client.ts` | browser `adminFetch()` for `/api/admin/*` |
-| `providers/iblai-providers.tsx`, `store/iblai-store.ts` | SDK providers (+ service worker, toaster, Radix guard); the store's slice keys are fixed by the SDK — keep them |
-| `e2e/` | Playwright journeys, one checkpoint per page, control and state; `COVERAGE.md` + `coverage.json`, checked by `pnpm e2e:coverage` (approximate coverage from the pages the journeys visit, ≥ 95%) |
+| `app/page.tsx` (+ `components/landing/`) | base.iblai.me, public: what Base does and the description box; Start keeps the text in `sessionStorage` (`lib/base/draft.ts`) and signs in, back at `/start` |
+| `app/start/page.tsx` | After sign-in: the one platform where the user is admin, a choice among several (never `main`), or the free plan (`lib/base/start.ts`) |
+| `app/platform/[tenantKey]/layout.tsx` | Every signed-in page: the platform is in the URL; the SDK shell and Base's sidebar |
+| `app/platform/[tenantKey]/page.tsx` | Projects: the list (`components/projects/project-list.tsx`, `lib/base/list.ts`) and the box that starts one; sets Base up on a first build (`lib/base/setup.ts`) |
+| `app/platform/[tenantKey]/projects/[projectId]/page.tsx` | A project: `components/project/workspace.tsx` — the SDK `<Chat>` on the project's session beside the preview, versions, publishing |
+| `app/platform/[tenantKey]/{profile,account,notifications,admin/**}` | The SDK's own pages; admin pages for admins in Admin mode |
+| `app/sso-login-complete/` | Sign-in return; `/start` by default |
+| `lib/base/` | Base's platform work: `dm.ts` (the one DM client, every failure a `kind`), `setup.ts`, `projects.ts`, `versions.ts`, `turn.ts`, `artifacts.ts`, `hosting.ts`, `pipeline.ts` (a version into the preview), `publish.ts`, `pages.ts`, `request.ts`, `upload.ts`, `prompts.ts`, `names.ts` |
+| `starter/` | The app the agent builds on, session-only; `scripts/pack-starter.mjs` zips it before `dev` and `build` |
+| `lib/iblai/` | `config.ts` (env), `tenant.ts` (`resolveAppTenant`, `buildablePlatforms`), `metadata.ts` (`useOrgSettings`), `auth-utils.ts` |
+| `providers/iblai-providers.tsx`, `store/iblai-store.ts` | SDK providers; public routes are `/` and `/sso-login*`; the store's slice keys are fixed by the SDK |
+| `e2e/` | Playwright journeys, one checkpoint per page, control and state; `COVERAGE.md` + `coverage.json`, checked by `pnpm e2e:coverage` |
 
 ## Invariants (and why)
 
-- The org comes from `NEXT_PUBLIC_MAIN_TENANT_KEY` (`resolveAppTenant()`); a
-  placeholder or `main` renders an alert, never a login loop.
-- `IBLAI_API_KEY` is server-only: never `NEXT_PUBLIC_`, never read outside
-  `lib/iblai/platform.ts` / `app/api/**`. Every admin route calls
-  `requireAdmin` first.
-- `<Chat>` never remounts except through its `key`; `reactStrictMode` stays
-  `false` (SDK voice bug). Keep `public/sw.js` — `ServiceWorkerProvider` registers it.
-- Org metadata is a public read and PUT replaces it: write only through
-  `useOrgSettings` / `mergeAppNamespace`; never a secret.
-- Admin UI gates on `useAdminMode().adminMode`; admin *writes* gate on the server.
-- No `output: 'export'` — the admin routes need a server.
+- No `IBLAI_API_KEY`, in the app or `.env.local`: Base and its agent hold no platform
+  token (constitution III). Only `e2e/` and `scripts/` read one, to make test accounts.
+- The platform comes from the URL (`/platform/<key>/…`); nothing is built on `main`.
+- Organization metadata is a public read and PUT replaces it: Base writes only
+  `apps.base` (`builderAgentId`, `machineCheckedAt`, `builderVersion`) through
+  `useOrgSettings`, GET-merge-PUT, and reads it fresh before acting on it; never a secret.
+- Projects are DM projects (`shared: true`, Base's agent among their mentors); their
+  details and versions are the owner's per-user platform metadata, `base:project:<id>`
+  and `base:version:<id>:<n>`, one writer each, read back after every write.
+- Every failure is named in Base's words (`useErrorText`): a refusal by its `kind`,
+  never a silent fallback.
+- `<Chat>` never remounts except through its `key`; `reactStrictMode` stays `false`
+  (SDK voice bug). Keep `public/sw.js` — `ServiceWorkerProvider` registers it.
 
 ## SDK Imports
 
@@ -143,17 +142,13 @@ import { SsoLogin, UserProfileDropdown, Account, Chat, AgentSearch } from "@ibla
 ## Environment
 
 `iblai.env` (gitignored) holds the platform shorthand: `DOMAIN`, `PLATFORM`,
-`TOKEN`, optional `IBLAI_USERNAME`. `.env.local` (gitignored) is what Next.js
-reads: `NEXT_PUBLIC_MAIN_TENANT_KEY` (= `PLATFORM`), `IBLAI_API_KEY`
-(= `TOKEN`), optional `NEXT_PUBLIC_DEFAULT_AGENT_ID`, `NEXT_PUBLIC_APP_NAME`,
-`NEXT_PUBLIC_SUPPORT_EMAIL`. The API/auth/websocket URLs default to hosted
-iblai.app in `lib/iblai/config.ts`; override only when self-hosting
-(`NEXT_PUBLIC_PLATFORM_BASE_DOMAIN`, `NEXT_PUBLIC_API_BASE_URL`, the sign-in
-URL). When the host exports `IBLAI_API_KEY` / `IBLAI_PLATFORM_KEY` /
-`IBLAI_USERNAME` (the ibl.ai desktop app does), use those and never ask.
-
-Every origin the app runs on (localhost, the deployed URL, a Tauri scheme)
-must be in the org's allowed redirect origins or sign-in never returns.
+`TOKEN`, optional `IBLAI_USERNAME` — for `scripts/` and `e2e/` only. `.env.local`
+(gitignored) is what Next.js reads: `NEXT_PUBLIC_MAIN_TENANT_KEY=main` (the sign-in
+default; Base never builds there) and optional `NEXT_PUBLIC_APP_NAME`,
+`NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_APP_URL`; never `IBLAI_API_KEY`. The
+API/auth/websocket URLs default to hosted iblai.app in `lib/iblai/config.ts`.
+`e2e/.env.development` holds the test accounts and `PLAYWRIGHT_PLATFORM`, written by
+`pnpm e2e:accounts`.
 
 ## Brand
 

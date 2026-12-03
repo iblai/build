@@ -8,10 +8,10 @@ import { IblaiProviders } from "@/providers/iblai-providers";
 // Open Sans is the ibl.ai face; globals.css maps --font-open-sans to --font-sans.
 const openSans = Open_Sans({ subsets: ["latin"], variable: "--font-open-sans" });
 
-// The middleware's nonce-based CSP requires per-request rendering: a statically
+// The proxy's nonce-based CSP requires per-request rendering: a statically
 // prerendered page ships nonce-less <script> tags that enforce mode blocks
 // (strict-dynamic disables 'self'/https: fallbacks), white-screening the
-// deployed app. Remove this only if the CSP middleware goes too.
+// deployed app. Remove this only if the CSP proxy (proxy.ts) goes too.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {

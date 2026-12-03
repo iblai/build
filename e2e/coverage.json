@@ -1,8 +1,8 @@
 {
   "version": 2,
   "summary": {
-    "totalCheckpoints": 41,
-    "totalJourneys": 9
+    "totalCheckpoints": 69,
+    "totalJourneys": 13
   },
   "journeys": [
     {
@@ -228,6 +228,10 @@
           "name": "a request that fails on the platform is named, and Try again sends it again"
         },
         {
+          "id": "BUILD-20",
+          "name": "a request whose chat errors after the agent finished still becomes a version, as the platform saved it"
+        },
+        {
           "id": "BUILD-09",
           "name": "a version that does not build is marked failed with the build’s last lines, and Fix it asks the agent"
         },
@@ -272,6 +276,155 @@
         {
           "id": "BUILD-17",
           "name": "an app that needs its own agent changes nothing on the platform, and its first run picks or creates one"
+        }
+      ]
+    },
+    {
+      "id": "publish",
+      "spec": "journeys/publish.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/[projectId]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "PUB-01",
+          "name": "a ready version never published asks for its address, suggested from the project’s name"
+        },
+        {
+          "id": "PUB-02",
+          "name": "an address the platform does not allow is named beside the field, and nothing is sent"
+        },
+        {
+          "id": "PUB-03",
+          "name": "an address someone already uses is named taken beside the field, and nothing is published"
+        },
+        {
+          "id": "PUB-04",
+          "name": "a free address goes live with its address as a link, and the app opens there and signs in"
+        },
+        {
+          "id": "PUB-05",
+          "name": "a newer ready version shows as changes not published, and publishing them puts it live at the same address"
+        },
+        {
+          "id": "PUB-06",
+          "name": "taking the app down frees its address and keeps the project, and publishing again asks for an address"
+        },
+        {
+          "id": "PUB-07",
+          "name": "while a publish is in progress, publishing again starts no second one"
+        },
+        {
+          "id": "PUB-08",
+          "name": "a publish that fails is named with Try again, and the address keeps serving what it served"
+        },
+        {
+          "id": "PUB-09",
+          "name": "a member is never offered publishing, and the platform refuses one asked for directly"
+        }
+      ]
+    },
+    {
+      "id": "projects",
+      "spec": "journeys/projects.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/[projectId]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "PROJ-01",
+          "name": "Base lists every project, most recently worked on first, with its latest version, when, and state"
+        },
+        {
+          "id": "PROJ-02",
+          "name": "a project opens from the list with its chat and its latest ready version in the preview"
+        },
+        {
+          "id": "PROJ-03",
+          "name": "a platform with no projects says there are none yet, and offers the description box"
+        },
+        {
+          "id": "PROJ-04",
+          "name": "past one page, the list offers the next"
+        },
+        {
+          "id": "PROJ-05",
+          "name": "switching platform changes the address, and the list shows only that platform’s projects"
+        },
+        {
+          "id": "PROJ-06",
+          "name": "a member is told building needs an admin, sees no project, and the platform refuses them the list"
+        },
+        {
+          "id": "PROJ-07",
+          "name": "a list that fails to load is named with a retry, never shown empty"
+        },
+        {
+          "id": "PROJ-08",
+          "name": "after a reload the project, its versions, chat, publish state and request in progress are as the platform holds them"
+        },
+        {
+          "id": "PROJ-09",
+          "name": "two projects at work both show as building, and each request goes on without the other"
+        }
+      ]
+    },
+    {
+      "id": "preview",
+      "spec": "journeys/preview.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/projects/[projectId]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "PREV-01",
+          "name": "the preview redraws at desktop, tablet and phone width, the picked one marked"
+        },
+        {
+          "id": "PREV-02",
+          "name": "one of the version’s pages, or a typed path, opens in the preview"
+        },
+        {
+          "id": "PREV-03",
+          "name": "Refresh reloads the same page of the same version"
+        },
+        {
+          "id": "PREV-04",
+          "name": "the version opens in a new tab at the project’s preview address, which anyone with it can open"
+        },
+        {
+          "id": "PREV-05",
+          "name": "an app with sign-in opens in its own tab to sign in, and comes back signed in"
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "spec": "journeys/start.journey.spec.ts",
+      "sourceFiles": [
+        "app/page.tsx",
+        "app/start/page.tsx",
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/[projectId]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "START-01",
+          "name": "base.iblai.me says what Base does and offers the box, under its own title, signed out"
+        },
+        {
+          "id": "START-02",
+          "name": "a description typed signed out waits in a new project after sign-in in the same tab, started with one action"
+        },
+        {
+          "id": "START-03",
+          "name": "an admin of several platforms chooses where to build before the project starts, and is never offered main"
+        },
+        {
+          "id": "START-04",
+          "name": "with no platform but main, Base offers a free platform, asks for the sign-in email at checkout, and builds nothing"
         }
       ]
     }
