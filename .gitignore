@@ -15,6 +15,8 @@
 /playwright/
 /test-results/
 /playwright-report/
+# the touch test's page snapshots and console logs (npx @playwright/cli)
+/.playwright-cli/
 
 # next.js
 /.next/
@@ -60,5 +62,3 @@ iblai.env
 .env
 .env.local
 
-# Packed from starter/ before dev and build (scripts/pack-starter.mjs)
-/public/base-starter.zip

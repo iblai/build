@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import { submitLogin } from './login';
+import { setOnboarded } from './journeys/build-helpers';
 
 dotenv.config({ path: path.resolve(__dirname, '.env.development') });
 
@@ -46,6 +47,8 @@ export async function signIn(page: Page, email: string, password: string, file: 
     await page.waitForURL((url) => url.href.startsWith(APP_HOST) && url.pathname === '/start', { timeout: 60_000 });
     await page.waitForFunction(signedIn, { timeout: 30_000 });
   }
+  // Onboarding asks once; the shared accounts have answered (the onboarding journey resets its own).
+  await setOnboarded(page, true);
   fs.mkdirSync(AUTH_DIR, { recursive: true });
   await page.context().storageState({ path: `${AUTH_DIR}/${file}` });
 }

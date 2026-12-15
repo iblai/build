@@ -4,8 +4,11 @@
  * the UI names from the `Errors` catalog (FR-027). Base holds no platform API token.
  */
 
-// Relative import (not @/): vitest resolves no alias for lib files.
+// Relative imports (not @/): vitest resolves no alias for lib files.
+import { tokenRefreshUrl } from "../iblai/auth-utils";
 import config from "../iblai/config";
+import { isItemPaywall, reportCreditsExhausted } from "../iblai/credits";
+import { signInIfSessionEnded } from "../iblai/session-check";
 
 export type ErrorKind =
   | "invalid"
@@ -60,6 +63,11 @@ export function errorKind(error: unknown): ErrorKind {
 
 type Init = { method?: string; json?: unknown; form?: FormData };
 
+/** Back through the sign-in service to this page, as the providers' expired-session refresh does. */
+function signInAgain() {
+  window.location.href = tokenRefreshUrl();
+}
+
 /** Call the DM at `path` (from `/api/…`) as the signed-in user. */
 export async function dmFetch<T = unknown>(path: string, init: Init = {}): Promise<T> {
   const token = localStorage.getItem("dm_token");
@@ -89,7 +97,17 @@ export async function dmFetch<T = unknown>(path: string, init: Init = {}): Promi
       body = text;
     }
   }
-  if (!res.ok) throw new PlatformError(res.status, kindOf(res.status, body), body);
+  if (!res.ok) {
+    // Out of credits: the admin's next step opens too; an item paywall is the monetization flows' (FR-010).
+    if (res.status === 402 && !isItemPaywall(body)) {
+      reportCreditsExhausted(body && typeof body === "object" ? (body as Record<string, unknown>) : undefined);
+    }
+    // A dead session is answered 403 on most views: sign in again only when the check says it ended (FR-020).
+    if ((res.status === 401 || res.status === 403) && (await signInIfSessionEnded(config.dmUrl(), signInAgain))) {
+      throw new PlatformError(401, "signedOut", body);
+    }
+    throw new PlatformError(res.status, kindOf(res.status, body), body);
+  }
   return body as T;
 }
 

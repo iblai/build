@@ -1,7 +1,7 @@
 import { test, expect, appHost as root, platformKey, settleAuth } from './helpers';
 import type { Page } from '@playwright/test';
 import { submitLogin } from '../login';
-import { composer, description } from './build-helpers';
+import { composer, description, platformsAre } from './build-helpers';
 
 /**
  * Start journey — base.iblai.me, signed out: describe an app, sign in, and find it waiting in a
@@ -11,14 +11,6 @@ import { composer, description } from './build-helpers';
  */
 // The landing page is public; projects live under the platform, named here for the ledger.
 const appHost = `${root}/platform/${platformKey}`;
-
-/** The platforms list, as the platform would answer for a user with `platforms`. */
-async function platformsAre(page: Page, platforms: { key: string; platform_name: string; is_admin: boolean }[]) {
-  const me = await page.evaluate(() => JSON.parse(localStorage.getItem('userData') ?? '{}'));
-  const rows = platforms.map((p) => ({ ...p, user_id: me.user_id, username: me.user_nicename, email: me.user_email, user_active: true, org: p.key, is_default: false }));
-  await page.route(/\/api\/core\/users\/platforms\//, (route) => route.fulfill({ json: rows }));
-  await page.evaluate((list) => localStorage.setItem('tenants', JSON.stringify(list)), rows);
-}
 
 /** Types a description on the landing page and starts it. */
 async function describeOnLanding(page: Page, text: string) {
@@ -53,7 +45,15 @@ test.describe('start journey: signed out', () => {
     await page.waitForURL(/\/platform\/[^/]+\/projects\/\d+/, { timeout: 180_000 });
     expect(page.url()).toContain(`/platform/${platformKey}/projects/`);
     await expect(composer(page)).toHaveValue(text, { timeout: 60_000 });
-    await expect(page.getByText(/Your description is in the chat below, with Base’s starter attached\./)).toBeVisible();
+    await expect(page.getByText(/Your description is in the chat below\. Send it/)).toBeVisible();
+  });
+
+  test('START-05 · a description started signed out is back in the box when the visitor returns without signing in', async ({ page }) => {
+    const text = description('a page for a bakery’s weekly bread');
+    await describeOnLanding(page, text);
+    await page.waitForURL((url) => !url.href.startsWith(root), { timeout: 60_000 });
+    await page.goto(`${root}/`);
+    await expect(page.getByLabel('What do you want to build?')).toHaveValue(text, { timeout: 30_000 });
   });
 });
 

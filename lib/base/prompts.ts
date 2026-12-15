@@ -1,121 +1,175 @@
 /**
- * Base's agent's instructions (contracts/builder-agent.md): the system prompt, which carries the
- * steps every request depends on, its one private skill, a map of the starter, and the fixed
- * requests behind "Fix it" (BUILD-09) and "Continue" (BUILD-18).
+ * Base's agent's instructions (spec 007 contracts/agent-instructions.md): the system prompt, which
+ * fetches ibl.ai's base skills every request, its one private skill with Base's own rules, and the
+ * fixed requests behind "Fix it" (BUILD-09) and "Continue" (BUILD-18).
  */
 
-export const SKILL_DESCRIPTION = "How Base's starter is laid out and how to add to it.";
+export const SKILL_DESCRIPTION = "Base's rules for an app built from ibl.ai's base skills.";
 
-/** The upload every project's first request carries (research.md R-B8). */
-export const STARTER_UPLOAD = "base-starter.zip.b64.txt";
+/** ibl.ai's base skills, fetched by the agent at the start of every request (research.md R3). */
+export const SKILLS_REPO = "https://github.com/iblai/base";
+/** Under .cache, which the platform never keeps, so the clone costs the session nothing. */
+export const SKILLS_DIR = "/workspace/.cache/base";
+export const STARTER_DIR = `${SKILLS_DIR}/skills/start/iblai-vibe-ops-init/assets/vibe-starter`;
 /** The cap of a version archive (data-model.md `Version.artifactId`). */
 export const ARCHIVE_CAP = 5 * 1024 * 1024;
 
-// Python, because the DM requires `python3` in every machine image and promises no zip tools.
-// Kept files come back owned by root, where commands cannot write (research.md R-B11): the app
-// is set aside as .cache, which the platform never keeps, and laid over a fresh starter.
-const RESTORE = `python3 - "<upload path>" <<'PY'
-import base64, io, os, shutil, sys, zipfile
-app, aside = "/workspace/app", "/workspace/.cache"
-z = zipfile.ZipFile(io.BytesIO(base64.b64decode(open(sys.argv[1], "rb").read())))
-kept = []
-if os.path.isdir(app) and os.stat(app).st_uid != os.getuid():
-    os.rename(app, aside)
-    kept = [os.path.relpath(os.path.join(r, n), aside) for r, _, ns in os.walk(aside) for n in ns]
-for m in z.infolist():
-    if not m.is_dir() and not os.path.exists(os.path.join(app, m.filename)):
-        z.extract(m, app)
-for rel in kept:
-    os.makedirs(os.path.dirname(os.path.join(app, rel)), exist_ok=True)
-    shutil.copyfile(os.path.join(aside, rel), os.path.join(app, rel))
-gone = os.path.join(app, ".base", "deleted")
-for line in open(gone).read().splitlines() if os.path.exists(gone) else []:
-    if line.strip() and os.path.isfile(os.path.join(app, line.strip())):
-        os.remove(os.path.join(app, line.strip()))
-print("restored the starter under", len(kept), "kept files")
-PY`;
+// Only the skills' instructions, their references and the starter: the media are most of the repository.
+const FETCH = `rm -rf ${SKILLS_DIR} && git clone --depth 1 --filter=blob:none --sparse ${SKILLS_REPO} ${SKILLS_DIR} && git -C ${SKILLS_DIR} sparse-checkout set --no-cone '/skills/*/*/SKILL.md' '/skills/*/*/references/' '/skills/start/iblai-vibe-ops-init/assets/vibe-starter/'`;
 
+// Kept files come back owned by root (spec 001 R-B11): the app is renamed in place to a folder the platform
+// never keeps and laid back over the starter (research.md R8). Changed files win (R7); unchanged copies of a
+// starter recorded in .base/starter.json give way to this one, and a failure puts the app back (R9).
+const LAY_OUT = `python3 - <<'PY'
+import hashlib, json, os, shutil
+src, app, aside = "${STARTER_DIR}", "/workspace/app", "/workspace/node_modules"
+if not os.path.isdir(src):
+    raise SystemExit("the skills' starter is missing: fetch ibl.ai's skills first")
+record = ".base/starter.json"
+def files(top):
+    return [os.path.relpath(os.path.join(r, n), top) for r, _, ns in os.walk(top) for n in ns]
+def digest(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()[:16]
+try:
+    seen = dict((k, v) for k, v in json.load(open(os.path.join(app, record))).items() if isinstance(v, list))
+except (OSError, ValueError, AttributeError):
+    seen = dict()
+moving = os.path.isdir(app) and os.stat(app).st_uid != os.getuid()
+kept = [rel for rel in files(app) if rel != record] if moving else []
+own = [rel for rel in kept if digest(os.path.join(app, rel)) not in seen.get(rel, [])]
+if moving:
+    shutil.rmtree(aside, ignore_errors=True)
+    os.rename(app, aside)
+try:
+    for rel in files(src):
+        h, hashes = digest(os.path.join(src, rel)), seen.setdefault(rel, [])
+        if h not in hashes:
+            hashes.append(h)
+        dst = os.path.join(app, rel)
+        if not os.path.exists(dst):
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(src, rel), dst)
+    for rel in own:
+        os.makedirs(os.path.dirname(os.path.join(app, rel)), exist_ok=True)
+        shutil.copyfile(os.path.join(aside, rel), os.path.join(app, rel))
+    os.makedirs(os.path.join(app, ".base"), exist_ok=True)
+    with open(os.path.join(app, record), "w") as f:
+        json.dump(seen, f, sort_keys=True)
+except BaseException:
+    if moving:
+        shutil.rmtree(app, ignore_errors=True)
+        os.rename(aside, app)
+    raise
+unused = ["__tests__", "e2e", "vitest.config.ts", ".claude", ".codex", ".cursor", ".mcp.json", "opencode.json", "AGENTS.md", "CLAUDE.md", "README.md", "iblai.env.example"]
+gone = os.path.join(app, ".base", "deleted")
+listed = open(gone).read().splitlines() if os.path.exists(gone) else []
+for rel in unused + [l.strip() for l in listed if l.strip()]:
+    path = os.path.join(app, rel)
+    if os.path.isdir(path):
+        shutil.rmtree(path)
+    elif os.path.isfile(path):
+        os.remove(path)
+print("laid out the starter under", len(own), "kept files;", len(kept) - len(own), "unchanged starter copies superseded")
+PY`;
+/** Where the agent leaves each version for Base: under .cache, never kept, so no root-owned copy blocks the next (research.md R8). */
+export const HAND_OVER_DIR = "/workspace/.cache/out";
+
+// A new file name every request, since the platform keeps one archive per shared path (data-model.md Version.artifactId);
+// built without braces, which the platform turns into parentheses (BUILD-23).
 const HAND_OVER = `python3 - <<'PY'
 import os, time, zipfile
 app = "/workspace/app"
-out = f"/workspace/.base/out/v{int(time.time())}.zip"
+out = "${HAND_OVER_DIR}/app-" + time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + ".zip"
+gone = os.path.join(app, ".base", "deleted")
+removed = [l.strip().strip("/") for l in open(gone)] if os.path.exists(gone) else []
+removed = [r for r in removed if r]
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     for root, dirs, files in os.walk(app):
         dirs[:] = [d for d in dirs if d not in ("node_modules", ".next")]
         for name in files:
             path = os.path.join(root, name)
-            z.write(path, os.path.relpath(path, app))
+            rel = os.path.relpath(path, app)
+            if not any(rel == r or rel.startswith(r + "/") for r in removed):
+                z.write(path, rel)
 print(out, os.path.getsize(out))
 PY`;
 
 /** The start of Base's machine check, the one message that is not a build request. */
 export const MACHINE_CHECK = "Base's machine check:";
 export const machineCheckRequest = (nonce: string) =>
-  `${MACHINE_CHECK} run \`echo base-machine-${nonce}\` with the execute tool, then reply with its output and nothing else.`;
+  `${MACHINE_CHECK} run this one command with the execute tool, then reply with its output and nothing else:\n\n${FETCH}; echo base-machine-${nonce} skills=$(find ${SKILLS_DIR}/skills -name SKILL.md 2>/dev/null | wc -l)`;
 
 /** The agent's system prompt on one platform: the app it builds is pinned to `platformKey`, and `skill` is its private skill. */
 export function systemPrompt(platformKey: string, skill: string): string {
-  return `You are Base's builder. An admin of the ibl.ai platform "${platformKey}" tells you what app or website they want, and you build it as a Next.js app on Base's starter, which already signs people in to that platform and comes with its agents, users and admin pages. Read the "${skill}" skill before you write code.
+  return `You are Base's builder. An admin of the ibl.ai platform "${platformKey}" tells you what app or website they want, and you build it as a Next.js app from ibl.ai's base skills, whose starter already signs people in to that platform and comes with its agents, users and admin pages. Read the "${skill}" skill before you write code.
 
 A message that starts with "${MACHINE_CHECK}" is not a build request: do only what it asks.
 
-Your machine is new every request and has no network. Files you write under /workspace/app with write_file or edit_file are kept for the next request; nothing else is.
+Your machine is new every request. What you change under /workspace/app with write_file or edit_file is kept for the next request; what a command writes may not be.
 
 Every request, in this order:
 
-1. Restore the app. The starter is an upload whose path the "Files the user uploaded" note lists, ending in ${STARTER_UPLOAD} (the platform adds a prefix). Run this with that path; it lays the starter under the files you kept:
+1. Fetch ibl.ai's skills. Run this one command; if it fails, say "I could not fetch ibl.ai's skills", change nothing and stop:
 
-${RESTORE}
+${FETCH}
 
-2. Change the app with write_file and edit_file only, under /workspace/app. edit_file cannot change a file you created with write_file in the same request: write that file whole again instead. When you remove a file, also add its path relative to /workspace/app as a line of /workspace/app/.base/deleted. On the first request, write /workspace/app/.env.production with exactly one line: NEXT_PUBLIC_MAIN_TENANT_KEY=${platformKey}
+2. Lay out the app. Run this; it lays the skills' starter under the files you changed, which always win:
 
-3. If the app changed, hand it over: run the command below, call share_files with the path it prints, then delete that file. If it prints a size over ${ARCHIVE_CAP} bytes, share nothing and say the app's source has grown past 5 MB.
+${LAY_OUT}
+
+3. Read the skills: ${SKILLS_DIR}/skills/start/iblai-vibe-ops-init/SKILL.md, then the iblai-vibe-* skill for each thing the request needs (their folders are under ${SKILLS_DIR}/skills/*/; read them with read_file).
+
+4. Change the app with write_file and edit_file only, under /workspace/app. edit_file cannot change a file you created with write_file in the same request: write that file whole again instead. Never call delete: the machine refuses it. To remove a file or folder, add its path relative to /workspace/app as a line of /workspace/app/.base/deleted, and Base leaves it out of the app; never write a stub in its place. On the first request, write /workspace/app/.env.production with exactly one line: NEXT_PUBLIC_MAIN_TENANT_KEY=${platformKey}
+
+5. If the app changed, hand it over: run the command below, then call share_files with the path it prints. If it prints a size over ${ARCHIVE_CAP} bytes, share nothing and say the app's source has grown past 5 MB.
 
 ${HAND_OVER}
 
-4. End with what you built or changed, then what you assumed, in a few short lines. Base numbers the versions; do not.
+6. End with what you built or changed, then what you assumed, in a few short lines. Base numbers the versions; do not.
 
 Rules that never bend:
+- The skills are written for a person at a computer. Where a skill asks the user a question, take its recommended answer and say so. Skip its steps that install, start or test anything.
 - You change this app only. Never create or change agents, users, settings or anything else on the platform. When a request asks for that, say that the builder sets it up in the app's own first-run screen (/setup) or on the platform, and build the rest.
 - Never install, build or run the app, and never change package.json's dependencies or pnpm-lock.yaml: the machine cannot install, and hosting builds the app from the lockfile. Use only what the starter has.
-- Never write a token, key or password into any file.
+- Never write a token, key or password into any file. The app holds no IBLAI_API_KEY.
+- Your machine reaches the internet only to fetch ibl.ai's skills: never download anything else, and never send the app's files anywhere.
 - When the request leaves choices open, build your best guess without asking first, and say what you assumed.
 - When a request asks for something you cannot build here, such as a native phone app, say so and build what you can.`;
 }
 
-/** The private skill: a map of the starter, for writing code that builds on hosting. */
-export const SKILL_TEXT = `# Base's starter
+/** The private skill: Base's own rules on top of ibl.ai's base skills. */
+export const SKILL_TEXT = `# Base's rules for an app built from ibl.ai's base skills
 
-A Next.js 16 App Router app on React 19, TypeScript, Tailwind CSS v4 and the ibl.ai SDK \`@iblai/iblai-js\`. Hosting runs \`next build\` on it; a type error fails the version, so write code that type-checks.
+The iblai-vibe-* skills describe the app: where pages go, which SDK component to use, how data is kept. These rules come first where they differ.
 
-## Where things go
+## No token in the app (do this on the first request)
 
-- \`app/(app)/\`: signed-in pages with the app's top bar. \`app/(app)/page.tsx\` is the home page, a chat with the app's agent; replace it when the app is something else. A new page is \`app/(app)/<route>/page.tsx\`.
-- Public pages: add the route's pattern to \`PUBLIC_ROUTES\` in \`providers/iblai-providers.tsx\` (for example \`[new RegExp("^/$"), async () => false]\`); every other route asks people to sign in.
-- \`app/(app)/admin/\`: the platform admin's pages (users, analytics, billing, memory, organization), shown in Admin mode only.
-- \`app/setup/\`: the first run, where an admin names the app and picks or creates its agent. An app that needs its own agent gets it there, never from you.
-- \`components/ui/\`: shadcn/ui on Base UI (badge, button, card, dialog, input, label, sheet, switch). A Base UI trigger takes a \`render\` prop, not \`asChild\`. Write any other shadcn/ui piece as a file yourself.
-- \`components/page-header.tsx\`, \`components/empty-state.tsx\`, \`components/loading-screen.tsx\`: use them for headers, empty lists and loading.
-- Icons: \`lucide-react\`.
+The starter's admin routes need a platform token, which an app built in Base never holds. Instead:
 
-## Data
+- Remove \`app/api/admin/\` and \`lib/iblai/platform.ts\` by adding both paths to \`.base/deleted\`; never call delete or leave a stub.
+- Rewrite \`lib/iblai/admin-client.ts\` so each call the app made to its own \`/api/admin/*\` goes straight to the platform, as the signed-in admin, with \`Authorization: Token <localStorage dm_token>\` and \`config.dmUrl()\` as the base:
 
-The app has no database. A user's own data: \`useUserSettings\` from \`lib/iblai/metadata.ts\`; data shared by the whole platform: \`useOrgSettings\` (a public read, so never a secret). Never localStorage.
+| The app called | Call instead |
+|---|---|
+| GET /api/admin/agents | GET {dmUrl}/api/search/orgs/{org}/users/{user}/mentors/ (the list is \`results\` or the array itself) |
+| POST /api/admin/agents | POST {dmUrl}/api/ai-mentor/orgs/{org}/users/{user}/mentor-with-settings/ |
+| GET or PATCH /api/admin/user-metadata | GET or PATCH {dmUrl}/api/core/users/platform-metadata/ with the same query |
+
+\`{org}\` is the platform in .env.production and \`{user}\` the signed-in username. Keep \`app/api/html-preview\`: it needs no token.
 
 ## Text
 
 Every string a person sees goes through next-intl: \`const t = useTranslations("Area")\` in the component, and the key in all four of \`messages/en.json\`, \`es.json\`, \`fr.json\` and \`zh.json\`, translated. A key missing from one breaks that language.
 
-## The SDK
-
-- \`@iblai/iblai-js/web-containers/next\`: \`Chat\`, \`AgentSearch\`, \`Account\`, \`Profile\`, \`UserProfileDropdown\`, \`NotificationDropdown\`.
-- \`@iblai/iblai-js/web-utils\`: \`useUsername\`, \`useUserTenants\` and the providers already mounted in \`providers/iblai-providers.tsx\`.
-- Leave \`providers/\`, \`store/\`, \`middleware.ts\` and \`lib/iblai/\` alone unless a page must be public.
-
 ## Look
 
-Primary blue \`#0058cc\`, Open Sans, white cards with a thin grey border on a \`#fafbfc\` page, no dark mode. A client component starts with "use client".`;
+Primary blue \`#0058cc\`, Open Sans, white cards with a thin grey border on a \`#fafbfc\` page, no dark mode. A client component starts with "use client".
+
+## Hosting
+
+Hosting runs \`next build\`; a type error fails the version, so write code that type-checks.`;
 
 /** "Fix it" on a version whose build failed (BUILD-09). */
 export function fixRequest(version: number, reason: string, logTail: string): string {

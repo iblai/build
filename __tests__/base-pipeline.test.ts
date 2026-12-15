@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { preparePreview, type DetailUpdate } from "../lib/base/pipeline";
 import type { DeployResult } from "../lib/base/hosting";
 import type { ProjectDetail } from "../lib/base/projects";
@@ -26,7 +26,12 @@ function harness(routes: Route[], preview: ProjectDetail["preview"] = null) {
 const accepted = (over = {}) => ({ status: 202, body: { id: 42, site_url: "https://crm-7-preview-x.iblai.me", push_state: "pending", last_deployment_id: "", ...over } });
 
 describe("a version's way into the preview", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  // A save reads its record back 3 s later: the fake clock keeps that read out of the next test.
+  beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout"] }));
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it("deploys the archive, records the preview's address once, and marks the version ready", async () => {
     const h = harness([["POST", /deployment\/$/, () => accepted()]]);

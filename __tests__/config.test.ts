@@ -109,6 +109,12 @@ describe("app accessors", () => {
     delete process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
   });
 
+  it("keep support@ibl.ai when NEXT_PUBLIC_SUPPORT_EMAIL is empty, as .env.example ships it (CRED-18)", async () => {
+    process.env.NEXT_PUBLIC_SUPPORT_EMAIL = "";
+    expect((await loadConfig()).supportEmail()).toBe("support@ibl.ai");
+    delete process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
+  });
+
   it("appUrl reads NEXT_PUBLIC_APP_URL without its trailing slash, else the page's origin", async () => {
     process.env.NEXT_PUBLIC_APP_URL = "https://acme.iblai.me/";
     expect((await loadConfig()).appUrl()).toBe("https://acme.iblai.me");

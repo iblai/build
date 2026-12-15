@@ -48,18 +48,29 @@ export const cutSummary = (text: string) => Array.from(plain(text).trim()).slice
 export type ToolCall = { name: string; input?: Record<string, unknown> | null; result?: string | null };
 
 export type Archive = { artifactId: number } | { problem: "tooLarge" | "notShared"; detail: string };
-export type Turn = { files: string[]; otherFiles: boolean; archive: Archive | null };
+export type Turn = { files: string[]; otherFiles: boolean; archive: Archive | null; fetchFailed: boolean; machineDown: boolean };
+
+/** Whether a version already holds `archive`: a reply that shares it is an earlier request's (BUILD-27). */
+export const heldArchive = (archive: Archive | null, versions: Pick<Version, "artifactId">[]) =>
+  archive !== null && "artifactId" in archive && versions.some((v) => v.artifactId === archive.artifactId);
 
 const APP = "/workspace/app/";
 const bookkeeping = (path: string) => path === ".base" || path.startsWith(".base/");
-// The restore and the hand-over (lib/base/prompts.ts), and deleting the shared archive.
-const ownCommand = (command: string) => /b64decode|\/workspace\/\.base\/out\b/.test(command);
+// The fetch, the lay-out (or an older turn's restore) and the hand-over (lib/base/prompts.ts), and deleting the shared archive.
+const ownCommand = (command: string) => /b64decode|\/workspace\/\.cache\/(base|out)\b|\/workspace\/\.base\/out\b/.test(command);
+const fetchCommand = (command: string) => /\bgit clone\b[^\n]*\/workspace\/\.cache\/base\b/.test(command);
+// The execute tool's own ending for a command that failed or ran out of time.
+const failedRun = (result: string) => /\[Command failed with exit code -?\d+\]|\[Command timed out before completing\]/.test(result);
+// The platform's answer once the agent's machine crashed: "the virtual machine is currently unavailable (it crashed …)".
+const machineGone = (result: string) => /\bvirtual machine is (currently )?unavailable\b/i.test(result);
 
-/** The files the turn named, whether a command changed others, and the archive it shared. */
+/** The files the turn named, whether a command changed others, the archive it shared, whether its last fetch of the skills failed, and whether its machine went down. */
 export function readTurn(calls: ToolCall[]): Turn {
   const files = new Set<string>();
   let otherFiles = false;
   let archive: Archive | null = null;
+  let fetchFailed = false;
+  let machineDown = false;
   for (const call of calls) {
     const input = call.input ?? {};
     if (call.name === "write_file" || call.name === "edit_file") {
@@ -68,14 +79,18 @@ export function readTurn(calls: ToolCall[]): Turn {
       const relative = path.slice(APP.length);
       if (relative && !bookkeeping(relative)) files.add(relative);
     } else if (call.name === "execute") {
-      if (ownCommand(String(input.command ?? ""))) continue;
+      const command = String(input.command ?? "");
+      if (fetchCommand(command)) fetchFailed = failedRun(call.result ?? "");
+      if (machineGone(call.result ?? "")) machineDown = true;
+      if (ownCommand(command)) continue;
       // "[new or changed in /workspace: a, b and 3 more. The user cannot see these. …]"
       const note = /\[new or changed in \/workspace: ([\s\S]*?)\. /.exec(call.result ?? "");
       const listed = note?.[1].split(/, | and /).map((p) => p.trim().replace(/^app\//, "")) ?? [];
       if (listed.some((p) => p && !bookkeeping(p))) otherFiles = true;
     } else if (call.name === "share_files") {
       const paths = Array.isArray(input.paths) ? input.paths.map(String) : [];
-      if (!paths.some((p) => /\/\.base\/out\/[^/]+\.zip$/.test(p))) continue;
+      // An older turn's hand-over is under .base/out (research.md R8).
+      if (!paths.some((p) => /\/\.(cache|base)\/out\/[^/]+\.zip$/.test(p))) continue;
       const result = call.result ?? "";
       const shared = /with the user as artifact (\d+)/.exec(result);
       archive = shared
@@ -83,7 +98,7 @@ export function readTurn(calls: ToolCall[]): Turn {
         : { problem: /include this link/.test(result) ? "tooLarge" : "notShared", detail: result.slice(0, 300) };
     }
   }
-  return { files: [...files].sort(), otherFiles, archive };
+  return { files: [...files].sort(), otherFiles, archive, fetchFailed, machineDown };
 }
 
 /** Project `id`'s versions in `records`, oldest first. */

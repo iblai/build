@@ -3,6 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Busy, ButtonBusy } from "@/components/busy";
 import { DESCRIPTION_MAX } from "@/lib/base/names";
 
 /**
@@ -19,8 +20,8 @@ export function DescriptionBox({
 }: {
   onStart: (description: string) => void;
   busy?: boolean;
-  /** What Base is doing after the start, such as setting itself up (BUILD-05). */
-  status?: ReactNode;
+  /** What Base is doing after the start, such as setting itself up (BUILD-05); heard, never shown. */
+  status?: string;
   /** A refusal from the platform, already in Base's words. */
   error?: ReactNode;
   note?: ReactNode;
@@ -43,7 +44,8 @@ export function DescriptionBox({
 
   const message = problem || error;
   return (
-    <form onSubmit={submit} className="rounded-xl border border-[var(--border-color,#e5e7eb)] bg-white p-4" noValidate>
+    <form onSubmit={submit} className="base-gradient-ring shadow-[0_12px_40px_-16px_rgba(0,88,204,0.35)]" noValidate>
+      <div className="rounded-[15px] bg-white p-4">
       <label htmlFor={`${id}-box`} className="text-sm font-medium text-gray-900">
         {t("boxLabel")}
       </label>
@@ -62,7 +64,7 @@ export function DescriptionBox({
         aria-invalid={problem ? true : undefined}
         aria-describedby={message ? `${id}-problem` : undefined}
         disabled={busy}
-        className="mt-2 block w-full resize-y rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus-visible:border-[#0058cc] focus-visible:ring-2 focus-visible:ring-[#0058cc]/20 disabled:bg-gray-50"
+        className="mt-2 block w-full resize-y rounded-lg border-0 bg-transparent px-0 py-2 text-base text-gray-900 outline-none placeholder:text-gray-400 disabled:text-gray-500"
       />
       {message ? (
         <p id={`${id}-problem`} role="alert" className="mt-2 text-sm text-destructive">
@@ -70,12 +72,11 @@ export function DescriptionBox({
         </p>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {busy && status ? status : note}
-        </p>
-        <Button type="submit" disabled={busy}>
-          {busy ? t("starting") : t("start")}
+        {busy ? <Busy label={status ?? t("starting")} /> : <p className="text-xs text-muted-foreground">{note}</p>}
+        <Button type="submit" disabled={busy} className="base-button h-9 px-4">
+          <ButtonBusy busy={busy} label={t("start")} />
         </Button>
+      </div>
       </div>
     </form>
   );

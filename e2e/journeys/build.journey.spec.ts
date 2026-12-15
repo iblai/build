@@ -1,10 +1,10 @@
 import { test, expect, appHost as root, platformKey, settleAuth } from './helpers';
 import type { Page } from '@playwright/test';
-import { BUILD_MS, asUser, composer, description, orgMetadata, starterChip } from './build-helpers';
+import { BUILD_MS, asUser, composer, description, keepsEarlierChanges, ownArchives, openToolCalls, orgMetadata, readyToSend, repliesThatFetched, versionReady } from './build-helpers';
 
 /**
  * Build journey — an admin describes an app and Base's agent builds it, live on the test
- * platform (spec 001: BUILD-01 to BUILD-06, BUILD-19). One project, built twice, in one tab: the
+ * platform (spec 001: BUILD-01 to BUILD-06, BUILD-19, BUILD-26; spec 007: SEED-02 to SEED-04). One project, built twice, in one tab: the
  * tab that sends a request runs its deploy, and closing it ends the request. It spends the
  * platform's credits and takes minutes, so it runs before a release (plan.md Risks 6).
  */
@@ -35,7 +35,7 @@ test.describe('build journey', () => {
     await page.getByRole('button', { name: 'Start building' }).click();
     if (!setUpBefore) {
       // A platform nobody has built on: Base says what it is doing before the build starts.
-      await expect(page.getByText(/Setting up Base on this platform|Checking that Base’s agent can run its machine here/)).toBeVisible();
+      await expect(page.getByText(/Setting up Base on this platform|Checking that Base’s agent can fetch ibl.ai’s skills here/)).toBeVisible();
     }
     await page.waitForURL(/\/projects\/\d+/, { timeout: 180_000 });
     const base = ((await orgMetadata(page)).apps as Record<string, Record<string, unknown>>).base;
@@ -48,13 +48,13 @@ test.describe('build journey', () => {
     await expect(page.getByText(/Working ·/)).toHaveCount(0);
   });
 
-  test('BUILD-01 · the description waits in the chat with the starter attached, and one Send starts the build', async () => {
+  test('BUILD-01 · the description waits in the chat with nothing attached, and one Send starts the build', async () => {
     // The page's title, not the SDK chat's welcome heading.
     name = (await page.getByRole('heading', { level: 1 }).and(page.locator(':not([data-testid="welcome-heading"])')).textContent())?.trim() ?? '';
     expect(name).toContain('CRM');
-    await expect(page.getByText(/Your description is in the chat below, with Base’s starter attached\./)).toBeVisible();
+    await expect(page.getByText(/Your description is in the chat below\. Send it/)).toBeVisible();
     await expect(composer(page)).toHaveValue(text);
-    await expect(starterChip(page)).toHaveAttribute('data-status', 'success', { timeout: 60_000 });
+    await readyToSend(page);
     await composer(page).press('Enter');
     await expect(page.getByRole('region', { name: 'Chat' }).getByText(text)).toBeVisible({ timeout: 30_000 });
   });
@@ -72,7 +72,7 @@ test.describe('build journey', () => {
 
   test('BUILD-02 · a finished request becomes a version the preview shows, and a screen reader hears it', async () => {
     const pane = page.getByRole('region', { name: 'Preview' });
-    await expect(pane.getByText('Version 1', { exact: true })).toBeVisible({ timeout: BUILD_MS });
+    await versionReady(page, 1);
     await expect(page.getByText('Version 1 is ready.')).toBeAttached();
     await expect(pane.getByTitle(`Preview of ${name}`)).toHaveAttribute('src', /^https:\/\/[a-z0-9-]+\.iblai\.me/);
     await expect(pane.getByText('Anyone with this address can open it.')).toBeVisible();
@@ -81,6 +81,17 @@ test.describe('build journey', () => {
     await expect(sheet.getByText('Ready', { exact: true })).toBeVisible();
     await expect(sheet.getByText(/^Changed /)).toBeVisible();
     await page.keyboard.press('Escape');
+  });
+
+  test('SEED-02 · the agent fetched ibl.ai’s base skills and built the app from them (spec 007)', async () => {
+    // The turn's "Used N tools" record lists each tool call with its command (show_reasoning); the fetch names the repository.
+    await openToolCalls(page);
+    await expect(page.getByRole('region', { name: 'Chat' }).getByText(/github\.com\/iblai\/base/).first()).toBeAttached({ timeout: 30_000 });
+  });
+
+  test('SEED-03 · the version built from the skills opens in the preview', async () => {
+    const frame = page.getByRole('region', { name: 'Preview' }).frameLocator(`iframe[title="Preview of ${name}"]`);
+    await expect(frame.locator('body')).not.toBeEmpty({ timeout: 120_000 });
   });
 
   test('BUILD-19 · a thin description gets a first version without questions, and the chat lists what was assumed', async () => {
@@ -99,7 +110,16 @@ test.describe('build journey', () => {
     await expect(page.getByText(/^Working · \d+:\d\d$/)).toBeVisible({ timeout: 60_000 });
     await expect(pane.getByText('Version 1', { exact: true })).toBeVisible();
     await expect(frame).toHaveAttribute('src', first!);
-    await expect(pane.getByText('Version 2', { exact: true })).toBeVisible({ timeout: BUILD_MS });
+    await versionReady(page, 2);
     await expect(page.getByText('Version 2 is ready.')).toBeAttached();
+  });
+
+  test('SEED-04 · a later request fetches the skills again and keeps the first version’s app', async () => {
+    await keepsEarlierChanges(page, Number(/\/projects\/(\d+)/.exec(page.url())![1]), 2, 'Built with Base');
+    await expect.poll(() => repliesThatFetched(page), { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
+  });
+
+  test('BUILD-26 · each version keeps its own archive: after version 2, version 1’s still holds version 1’s app', async () => {
+    await ownArchives(page, Number(/\/projects\/(\d+)/.exec(page.url())![1]), 2, 'Built with Base');
   });
 });

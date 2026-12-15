@@ -4,6 +4,7 @@ import {
   SEEDED_SITE,
   answerRequests,
   answerStops,
+  billingIs,
   composer,
   description,
   projectUrl,
@@ -16,10 +17,10 @@ import {
 
 /**
  * Build failures journey — how a request or a version goes wrong, and that Base says so with the
- * next step (spec 001: BUILD-07 to BUILD-11, BUILD-13, BUILD-18, BUILD-20). As the admin.
+ * next step (spec 001: BUILD-07 to BUILD-11, BUILD-13, BUILD-18, BUILD-20, BUILD-27, PREV-06). As the admin.
  *
  * The platform cannot be steered into running out of credits, failing a request, a build that
- * fails on demand or 15 minutes of agent time, so BUILD-07, -08, -09, -18 and -20 answer the request
+ * fails on demand or 15 minutes of agent time, so BUILD-07, -08, -09, -18, -20 and -27 answer the request
  * on the chat socket, or serve the project's records, as the platform would; every other step
  * is live. Each test starts its own project, never sent to the agent unless it says so.
  */
@@ -60,12 +61,21 @@ test.describe('build failures journey', () => {
   }
 
   test('BUILD-07 · out of credits, the request is refused, the chat says how to add them, and ready versions stay', async ({ page }) => {
+    // The test platform has no credit account: its plan, as a platform with one answers (spec 008).
+    await billingIs(page, () => ({ plan_key: 'premium', available_credits: '0' }));
     const sent = await answerRequests(page, (ws) => ws.send(JSON.stringify({ error: 'Payment required', status_code: 402 })));
     await readyProject(page, 'a page that says hello');
     await composer(page).fill('Make the heading blue.');
     await composer(page).press('Enter');
     await expect(page.getByText('The platform refused the request: it’s out of credits.')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('link', { name: 'Add credits' })).toHaveAttribute('href', `/platform/${platformKey}/admin/billing`);
+    // The plan picker opens at once (CRED-10); closed, Add credits opens it again.
+    const picker = page.getByRole('dialog', { name: 'Change Your Plan' });
+    await expect(picker).toBeVisible({ timeout: 30_000 });
+    await picker.getByRole('button', { name: 'Close' }).click();
+    await expect(picker).toBeHidden();
+    await page.getByRole('button', { name: 'Add credits' }).click();
+    await expect(picker).toBeVisible({ timeout: 30_000 });
+    await picker.getByRole('button', { name: 'Close' }).click();
     expect(sent.map((s) => s.prompt)).toEqual(['Make the heading blue.']);
     await showsVersion(page, 1);
     await expect(page.getByRole('button', { name: 'Versions (1)' })).toBeVisible();
@@ -114,6 +124,46 @@ test.describe('build failures journey', () => {
     await composer(page).press('Enter');
     await expect(page.getByRole('button', { name: 'Versions (2)' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('The request failed on the platform.')).toHaveCount(0);
+  });
+
+  test('BUILD-27 · a request whose reply hands over an archive a version already holds makes no new version', async ({ page }) => {
+    const held = 990027;
+    const path = '/workspace/.cache/out/app-20261209-000000.zip';
+    await answerRequests(page, (ws) => {
+      turnStarts(ws);
+      ws.send(JSON.stringify({ type: 'tool_call', value: { id: 'c1', name: 'share_files', tool_input: { paths: [path] }, result: `Shared ${path} with the user as artifact ${held} (app-20261209-000000.zip); it is displayed to them automatically.` } }));
+      ws.send(JSON.stringify({ data: 'Nothing new this time.' }));
+      ws.send(JSON.stringify({ data: '', eos: true }));
+    });
+    const id = await startProject(page, description('a page that says hello'));
+    await seedVersions(page, id, [{ ...version(1, { status: 'ready' }), artifactId: held }], 1);
+    await page.goto(projectUrl(id));
+    await showsVersion(page, 1);
+    await composer(page).fill('Make the heading blue.');
+    await composer(page).press('Enter');
+    await expect(page.getByRole('region', { name: 'Chat' }).getByText('Nothing new this time.', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/^Working · /)).toHaveCount(0, { timeout: 30_000 });
+    await page.waitForTimeout(2_000);
+    await expect(page.getByRole('button', { name: 'Versions (1)' })).toBeVisible();
+    await expect(page.getByText(/^(Preparing version 2|Version 2)\b/)).toHaveCount(0);
+  });
+
+  test('PREV-06 · a preview step that can’t reach the platform says so with Try again, which prepares the version again', async ({ page }) => {
+    const id = await startProject(page, description('a page that says hello'));
+    await seedVersions(page, id, [{ ...version(1, { status: 'preparing' }), artifactId: 990006 }], null);
+    // The archive's read: the connection drops, then the platform answers with no archive.
+    let reachable = false;
+    await page.route(/\/artifacts\/990006\/$/, (route) =>
+      reachable ? route.fulfill({ json: { id: 990006, is_binary: false, metadata: {} } }) : route.abort('internetdisconnected'),
+    );
+    await page.goto(projectUrl(id));
+    const stalled = page.getByRole('alert').filter({ hasText: 'Version 1 isn’t ready yet. Couldn’t reach the platform. Check your connection and try again.' });
+    await expect(stalled).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText('Preparing version 1…')).toHaveCount(0);
+    reachable = true;
+    await stalled.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Version 1 didn’t build: the agent shared no archive.' })).toBeVisible({ timeout: 60_000 });
+    await expect(stalled).toHaveCount(0);
   });
 
   test('BUILD-09 · a version that does not build is marked failed with the build’s last lines, and Fix it asks the agent', async ({ page }) => {

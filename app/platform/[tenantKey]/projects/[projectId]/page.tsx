@@ -1,23 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { SearchX } from "lucide-react";
 import { useUsername } from "@iblai/iblai-js/web-utils";
 import { EmptyState } from "@/components/empty-state";
 import { LoadingScreen } from "@/components/loading-screen";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { AdminOnly } from "@/components/platform/admin-only";
 import { useErrorText } from "@/components/platform/use-error-text";
 import { Workspace } from "@/components/project/workspace";
 import { useOrgSettings, type OrgSettings } from "@/lib/iblai/metadata";
-import { resolveAppTenant } from "@/lib/iblai/tenant";
+import { platformPath, resolveAppTenant } from "@/lib/iblai/tenant";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { PlatformError } from "@/lib/base/dm";
 import { detailOf, getProject, readRecords, type ProjectDetail, type ProjectRow } from "@/lib/base/projects";
 import { ensureBase, type PlatformSetup } from "@/lib/base/setup";
 import { versionsOf, type Version } from "@/lib/base/versions";
 
 type Loaded = { row: ProjectRow; detail: ProjectDetail | null; versions: Version[] };
+
+/** The tab's title while no project shows; the workspace sets its project's own (LOOK-20). */
+function Title({ children }: { children: string }) {
+  useDocumentTitle(`${children} · Base`);
+  return null;
+}
 
 /** One project: chat beside preview, read-only for another admin, none for a member (BUILD-12, BUILD-14). */
 export default function ProjectPage() {
@@ -36,7 +45,7 @@ function ProjectLoader() {
   const id = Number(projectId);
   const org = resolveAppTenant();
   const me = useUsername() ?? "";
-  const { settings, update, isLoading } = useOrgSettings<OrgSettings & PlatformSetup>();
+  const { settings, update, isLoading, loadError, refetch } = useOrgSettings<OrgSettings & PlatformSetup>();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<unknown>(null);
   const setup = useRef({ settings, update });
@@ -65,15 +74,31 @@ function ProjectLoader() {
   }, [me, id, isLoading, load]);
 
   const agentId = settings.builderAgentId ?? "";
-  const missing = (error instanceof PlatformError && error.kind === "notFound") || !Number.isInteger(id) || (!isLoading && !agentId);
-  if (missing) return <EmptyState title={t("notFound")} className="m-6" />;
-  if (error)
+  // Which agent is Base's decides whether a project is here at all, so a failed read of it is named first (NAV-07).
+  const missing = !loadError && ((error instanceof PlatformError && error.kind === "notFound") || !Number.isInteger(id) || (!isLoading && !agentId));
+  if (missing)
+    return (
+      <>
+        <Title>{t("notFoundTitle")}</Title>
+        <EmptyState
+          icon={<SearchX />}
+          title={t("notFound")}
+          action={
+            <Link href={platformPath("/projects")} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {t("back")}
+            </Link>
+          }
+          className="m-6"
+        />
+      </>
+    );
+  if (error || loadError)
     return (
       <EmptyState
         title={t("loadFailed")}
-        description={errorText(error)}
+        description={errorText(loadError ?? error)}
         action={
-          <Button variant="outline" onClick={() => void load()}>
+          <Button variant="outline" onClick={() => void (loadError ? refetch() : load())}>
             {t("retry")}
           </Button>
         }

@@ -32,9 +32,9 @@ no credential (R-B1), so the platform, not this text, keeps it to the app (FR-02
 4. **Build its best guess** from a thin description, without asking first (FR-031); an app's
    agent and settings are left to the built app's own first-run screen (FR-029).
 5. **Hand over the version** with Base's `python3` hand-over: it zips `/workspace/app` without
-   `node_modules` and `.next` into `/workspace/.base/out/v<unix time>.zip` (a new path each time,
-   because re-sharing a path replaces its bytes); the agent `share_files` it, then deletes the
-   local archive so it does not use up the session's 8 MiB.
+   `node_modules` and `.next` into `/workspace/.cache/out/app-<UTC time>.zip` (a new path each
+   time, because re-sharing a path replaces its bytes: BUILD-26; the name is built without braces,
+   BUILD-23); the command prints the path, and the agent `share_files` that path.
 6. **End with** what it built and what it assumed, and nothing else Base parses. Base numbers
    the versions itself, so a request stopped after its hand-over leaves no gap.
 
@@ -50,6 +50,6 @@ agent says so and builds what it can (spec edge cases).
 |---|---|---|
 | The request finished | the chat stream's end; after an error, the session's saved reply | stopped, failed or refused: no version (BUILD-08, BUILD-10); an error after a saved reply with an archive: the version (BUILD-20) |
 | Files changed | the request's `write_file`/`edit_file` arguments; "and other files" from an `execute` result | none listed: the version shows no file list |
-| The archive | the request's `share_files` of `.base/out/v<n>.zip`, ≤ 5 MiB | no archive: "the agent could not build this time", with a retry; over 5 MiB: the version fails with that reason |
+| The archive | the request's `share_files` of `.cache/out/app-<time>.zip` (older requests: `.base/out/*.zip`), ≤ 5 MiB, unless a version already holds it (BUILD-27) | no archive: "the agent could not build this time", with a retry; over 5 MiB: the version fails with that reason |
 | The summary | the agent's last message | Base shows the message as written |
 | A working machine | the setup probe's command result (R-B0) | Base says building is not available on that platform |

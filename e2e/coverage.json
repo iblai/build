@@ -1,8 +1,8 @@
 {
   "version": 2,
   "summary": {
-    "totalCheckpoints": 69,
-    "totalJourneys": 13
+    "totalCheckpoints": 241,
+    "totalJourneys": 27
   },
   "journeys": [
     {
@@ -45,14 +45,6 @@
         {
           "id": "M4",
           "name": "a member never sees admin links or the Admin mode switch; /admin/users sends them home"
-        },
-        {
-          "id": "M6",
-          "name": "an out-of-credits event shows a member the contact-your-admin notice"
-        },
-        {
-          "id": "M7",
-          "name": "a 402 that carries a pricing table opens the plan picker"
         }
       ]
     },
@@ -128,15 +120,11 @@
         },
         {
           "id": "K8",
-          "name": "/admin/billing mounts the account panel"
+          "name": "/admin/billing mounts the SDK’s Billing tab alone, on a platform whose billing is on"
         },
         {
           "id": "K9",
           "name": "/admin/memory shows the memory panel"
-        },
-        {
-          "id": "K10",
-          "name": "an out-of-credits event from an embedded agent opens the credits flow"
         }
       ]
     },
@@ -187,7 +175,7 @@
         },
         {
           "id": "BUILD-01",
-          "name": "the description waits in the chat with the starter attached, and one Send starts the build"
+          "name": "the description waits in the chat with nothing attached, and one Send starts the build"
         },
         {
           "id": "BUILD-04",
@@ -198,12 +186,75 @@
           "name": "a finished request becomes a version the preview shows, and a screen reader hears it"
         },
         {
+          "id": "SEED-02",
+          "name": "the agent fetched ibl.ai’s base skills and built the app from them (spec 007)"
+        },
+        {
+          "id": "SEED-03",
+          "name": "the version built from the skills opens in the preview"
+        },
+        {
           "id": "BUILD-19",
           "name": "a thin description gets a first version without questions, and the chat lists what was assumed"
         },
         {
           "id": "BUILD-03",
           "name": "the preview keeps the ready version while a change is built, then switches to it"
+        },
+        {
+          "id": "SEED-04",
+          "name": "a later request fetches the skills again and keeps the first version’s app"
+        },
+        {
+          "id": "BUILD-26",
+          "name": "each version keeps its own archive: after version 2, version 1’s still holds version 1’s app"
+        }
+      ]
+    },
+    {
+      "id": "seed",
+      "spec": "journeys/seed.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/[projectId]/page.tsx",
+        "app/platform/[tenantKey]/templates/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "SEED-08",
+          "name": "a machine that cannot fetch ibl.ai’s skills fails setup in Base’s words, and no build starts"
+        },
+        {
+          "id": "SEED-07",
+          "name": "a platform set up by an older Base is brought up to date, its machine checked again, before the next build"
+        },
+        {
+          "id": "SEED-06",
+          "name": "setup leaves the agent’s machine with internet access and the check passed by fetching the skills"
+        },
+        {
+          "id": "SEED-01",
+          "name": "the first request waits alone in the composer and goes out with no file"
+        },
+        {
+          "id": "SEED-05",
+          "name": "a template’s first message is the template’s brief alone"
+        },
+        {
+          "id": "SEED-10",
+          "name": "Base serves no starter archive"
+        },
+        {
+          "id": "SEED-11",
+          "name": "a project started with the uploaded starter builds again and keeps its earlier change"
+        },
+        {
+          "id": "SEED-12",
+          "name": "a request whose fetch of ibl.ai’s skills fails is named as failed, makes no version, and Try again sends it again"
+        },
+        {
+          "id": "SEED-13",
+          "name": "a request whose agent’s machine crashed is named so, never as a failed fetch, and Try again sends it again"
         }
       ]
     },
@@ -230,6 +281,14 @@
         {
           "id": "BUILD-20",
           "name": "a request whose chat errors after the agent finished still becomes a version, as the platform saved it"
+        },
+        {
+          "id": "BUILD-27",
+          "name": "a request whose reply hands over an archive a version already holds makes no new version"
+        },
+        {
+          "id": "PREV-06",
+          "name": "a preview step that can’t reach the platform says so with Try again, which prepares the version again"
         },
         {
           "id": "BUILD-09",
@@ -276,6 +335,22 @@
         {
           "id": "BUILD-17",
           "name": "an app that needs its own agent changes nothing on the platform, and its first run picks or creates one"
+        },
+        {
+          "id": "BUILD-21",
+          "name": "the chat keeps its full width: it offers no canvas, and none opens in it"
+        },
+        {
+          "id": "BUILD-22",
+          "name": "the chat names the agent Base, never its internal name"
+        },
+        {
+          "id": "BUILD-23",
+          "name": "Base’s instructions name each version’s file anew, without code the platform could change, and share the path it prints"
+        },
+        {
+          "id": "BUILD-24",
+          "name": "at 412 px the chat’s frame starts and ends on the lines of the project’s title"
         }
       ]
     },
@@ -322,6 +397,14 @@
         {
           "id": "PUB-09",
           "name": "a member is never offered publishing, and the platform refuses one asked for directly"
+        },
+        {
+          "id": "PUB-10",
+          "name": "once a first publish is live, the dialog says only that, never that a version replaces itself"
+        },
+        {
+          "id": "PUB-11",
+          "name": "a name longer than a suggested address holds is cut at a whole word"
         }
       ]
     },
@@ -368,6 +451,42 @@
         {
           "id": "PROJ-09",
           "name": "two projects at work both show as building, and each request goes on without the other"
+        },
+        {
+          "id": "PROJ-10",
+          "name": "a platform the builder is not on is named so, theirs is offered, and they stay signed in"
+        },
+        {
+          "id": "PROJ-11",
+          "name": "main’s address says Base does not build there and offers a platform, within seconds"
+        },
+        {
+          "id": "PROJ-12",
+          "name": "every signed-in page is titled after itself and keeps that title"
+        },
+        {
+          "id": "PROJ-13",
+          "name": "an address Base does not have, or a project not on the platform, is named on Base’s own page with a way back"
+        },
+        {
+          "id": "PROJ-14",
+          "name": "at desktop width a page header starts on the line of the top bar’s first control"
+        },
+        {
+          "id": "PROJ-15",
+          "name": "a request to an older project moves it to the top of the list"
+        },
+        {
+          "id": "PROJ-16",
+          "name": "a project whose owner’s records can’t be read says why, and the rest of the list loads"
+        },
+        {
+          "id": "PROJ-17",
+          "name": "a change another write undid on the platform is written again, and nothing goes wrong"
+        },
+        {
+          "id": "PROJ-18",
+          "name": "a change the platform keeps undoing is named on its project"
         }
       ]
     },
@@ -397,6 +516,10 @@
         {
           "id": "PREV-05",
           "name": "an app with sign-in opens in its own tab to sign in, and comes back signed in"
+        },
+        {
+          "id": "BUILD-25",
+          "name": "the version’s file card opens the version in the preview, never an editor in the chat"
         }
       ]
     },
@@ -425,6 +548,726 @@
         {
           "id": "START-04",
           "name": "with no platform but main, Base offers a free platform, asks for the sign-in email at checkout, and builds nothing"
+        },
+        {
+          "id": "START-05",
+          "name": "a description started signed out is back in the box when the visitor returns without signing in"
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "spec": "journeys/home.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/templates/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "HOME-01",
+          "name": "Home greets the builder by first name with the description box"
+        },
+        {
+          "id": "HOME-02",
+          "name": "an account with no name is greeted without one, never by username or email"
+        },
+        {
+          "id": "HOME-03",
+          "name": "a description typed on Home starts a project as the Projects page did"
+        },
+        {
+          "id": "HOME-04",
+          "name": "Home offers no image or video generation"
+        },
+        {
+          "id": "TPL-01",
+          "name": "Home shows Base’s templates with name and one line, and Browse all opens Templates"
+        },
+        {
+          "id": "TPL-02",
+          "name": "Templates searches and filters, says how many matched, and clears a search with no match"
+        },
+        {
+          "id": "TPL-05",
+          "name": "a template whose project fails to start is named with a retry, and nothing is created"
+        },
+        {
+          "id": "TPL-06",
+          "name": "at 412 px the filters fold into one control and nothing scrolls sideways"
+        },
+        {
+          "id": "TPL-03",
+          "name": "a template starts a project with its brief waiting alone, editable"
+        },
+        {
+          "id": "TPL-04",
+          "name": "a version built from a template shows the template’s pages"
+        },
+        {
+          "id": "HOME-05",
+          "name": "Home names a list of projects that failed, with a retry, never as none"
+        },
+        {
+          "id": "TPL-07",
+          "name": "a template’s project is named after the template, not by its brief’s first words"
+        }
+      ]
+    },
+    {
+      "id": "navigate",
+      "spec": "journeys/navigate.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/projects/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "NAV-01",
+          "name": "the sidebar holds New project and Base’s rows, the current page marked"
+        },
+        {
+          "id": "NAV-02",
+          "name": "an admin sees the platform’s credit balance, which leads to its billing"
+        },
+        {
+          "id": "NAV-03",
+          "name": "a platform with no credit account shows no balance, never a zero"
+        },
+        {
+          "id": "NAV-04",
+          "name": "New project opens Home with the box focused"
+        },
+        {
+          "id": "NAV-05",
+          "name": "on a 412 px phone every sidebar row is in the menu and reachable by touch"
+        },
+        {
+          "id": "FIND-01",
+          "name": "Search finds a project by a word of its name or description and opens it"
+        },
+        {
+          "id": "FIND-02",
+          "name": "Mine shows the builder’s projects and Shared with me others’, each with who started it"
+        },
+        {
+          "id": "FIND-03",
+          "name": "none of one’s own but some shared points to Shared with me"
+        },
+        {
+          "id": "FIND-04",
+          "name": "a search that fails is named with a retry, never no match"
+        },
+        {
+          "id": "FIND-05",
+          "name": "a tab reads on past pages of someone else’s projects, and is empty only when the platform holds none"
+        },
+        {
+          "id": "FIND-06",
+          "name": "a search with more matches than it shows says so"
+        },
+        {
+          "id": "NAV-07",
+          "name": "a failed read of the platform’s settings is named with a retry, on Projects, Connectors and Search"
+        },
+        {
+          "id": "NAV-06",
+          "name": "a member is offered Home and Profile, and no way to start a project"
+        }
+      ]
+    },
+    {
+      "id": "onboarding",
+      "spec": "journeys/onboarding.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "ONB-05",
+          "name": "an empty or too-long name is named beside the field and nothing is saved"
+        },
+        {
+          "id": "ONB-06",
+          "name": "a save the platform refuses is named with a retry, keeping what was typed"
+        },
+        {
+          "id": "ONB-01",
+          "name": "the first signed-in page asks name, then role, then company size, step by step"
+        },
+        {
+          "id": "ONB-03",
+          "name": "finished onboarding is not asked again, in another browser either, and the platform holds the answers"
+        },
+        {
+          "id": "ONB-04",
+          "name": "Home greets by the first word of the name given at onboarding"
+        },
+        {
+          "id": "ONB-08",
+          "name": "the role picked at onboarding puts its templates first"
+        },
+        {
+          "id": "ONB-02",
+          "name": "a skipped step keeps the answers before it, and Skip all ends onboarding for good"
+        },
+        {
+          "id": "ONB-07",
+          "name": "a description typed before sign-in still reaches its project after onboarding"
+        },
+        {
+          "id": "ONB-09",
+          "name": "the name step opens on the account’s name, and going on unchanged writes nothing"
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "spec": "journeys/settings.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/settings/[[...section]]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "SET-01",
+          "name": "Settings lists its four sections in the sidebar, each opening alone under its own title"
+        },
+        {
+          "id": "SET-02",
+          "name": "Platform shows the platform’s name and id as the platform holds them"
+        },
+        {
+          "id": "SET-03",
+          "name": "Members’ credit limits opens the platform’s billing with the default limit for members"
+        },
+        {
+          "id": "SET-05",
+          "name": "Base’s agent offers skills, and Base’s own instructions are not editable there"
+        },
+        {
+          "id": "SET-07",
+          "name": "Audit log lists the platform’s changes"
+        },
+        {
+          "id": "SET-08",
+          "name": "a member is shown no admin section, and the platform refuses them"
+        }
+      ]
+    },
+    {
+      "id": "connectors",
+      "spec": "journeys/connectors.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/connectors/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "CONN-01",
+          "name": "Connectors shows the platform’s connectors on Base’s agent"
+        },
+        {
+          "id": "CONN-02",
+          "name": "the catalogue searches its connectors"
+        },
+        {
+          "id": "CONN-03",
+          "name": "a connector’s page says what it does, whether it is connected, and offers Connect"
+        },
+        {
+          "id": "CONN-04",
+          "name": "a sign-in connector signs in to its tool and comes back connected"
+        },
+        {
+          "id": "CONN-05",
+          "name": "a key connector checks its key, and a wrong one is named beside the field"
+        },
+        {
+          "id": "CONN-06",
+          "name": "Add Connector takes a name and an address, and the connector joins the catalogue on Base’s agent"
+        },
+        {
+          "id": "CONN-07",
+          "name": "a connected connector given to Base’s agent is usable in its next request"
+        },
+        {
+          "id": "CONN-08",
+          "name": "removing a connector asks first, and afterwards the platform no longer lists it"
+        },
+        {
+          "id": "CONN-09",
+          "name": "a member is told connecting needs an admin, and the platform refuses the change"
+        }
+      ]
+    },
+    {
+      "id": "automations",
+      "spec": "journeys/automations.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/automations/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "AUTO-01",
+          "name": "Automations shows the picked agent’s tasks, or none, and offers to schedule one"
+        },
+        {
+          "id": "AUTO-05",
+          "name": "a task with no name is named beside its field, and nothing is saved"
+        },
+        {
+          "id": "AUTO-02",
+          "name": "a scheduled task is listed with its schedule"
+        },
+        {
+          "id": "AUTO-03",
+          "name": "a task opens its run logs"
+        },
+        {
+          "id": "AUTO-04",
+          "name": "deleting a task asks first, and after a reload it is gone"
+        },
+        {
+          "id": "AUTO-06",
+          "name": "a member is told scheduling needs an admin, and the platform refuses the change"
+        }
+      ]
+    },
+    {
+      "id": "look",
+      "spec": "journeys/look.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/templates/page.tsx",
+        "app/platform/[tenantKey]/projects/page.tsx",
+        "app/platform/[tenantKey]/settings/[[...section]]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "LOOK-01",
+          "name": "a page that is loading shows a skeleton or the spinner, never words"
+        },
+        {
+          "id": "LOOK-02",
+          "name": "a button that waits keeps its label and spins"
+        },
+        {
+          "id": "LOOK-03",
+          "name": "a wait is announced to screen readers"
+        },
+        {
+          "id": "LOOK-04",
+          "name": "a wait that carries information shows no visible words"
+        },
+        {
+          "id": "LOOK-05",
+          "name": "with reduced motion nothing spins or rises"
+        },
+        {
+          "id": "LOOK-06",
+          "name": "Home and the landing page open on a centred prompt with the glow"
+        },
+        {
+          "id": "LOOK-07",
+          "name": "the focused composer takes the gradient border and the gradient Start button"
+        },
+        {
+          "id": "LOOK-08",
+          "name": "a template card lifts the same for pointer and keyboard"
+        },
+        {
+          "id": "LOOK-09",
+          "name": "at 412 px Home and the landing page fit, and every control is reachable"
+        },
+        {
+          "id": "LOOK-10",
+          "name": "Base’s cards share one radius and border, and headers start on the top bar’s line"
+        },
+        {
+          "id": "LOOK-11",
+          "name": "Search opens rising in"
+        },
+        {
+          "id": "LOOK-12",
+          "name": "an empty state carries an icon tile, a title and one action"
+        },
+        {
+          "id": "LOOK-13",
+          "name": "every signed-in page’s header has the gradient tile, its title and a line of purpose"
+        },
+        {
+          "id": "LOOK-14",
+          "name": "every signed-in page fades in; the glow is Home’s alone (spec 006 DENSE-09)"
+        },
+        {
+          "id": "LOOK-15",
+          "name": "an SDK panel sits full width under the header with no card of Base’s around it"
+        },
+        {
+          "id": "LOOK-16",
+          "name": "a project’s preview and versions use Base’s card; the chat keeps the SDK’s look"
+        },
+        {
+          "id": "LOOK-17",
+          "name": "the not-found and refused pages carry the landing’s glow and the gradient way back"
+        },
+        {
+          "id": "LOOK-18",
+          "name": "a row or card under keyboard focus wears the brand’s ring, never a tint alone"
+        },
+        {
+          "id": "LOOK-19",
+          "name": "a project’s rows start on the title’s line and end with the top bar’s last control"
+        },
+        {
+          "id": "LOOK-20",
+          "name": "a project’s address that shows no project is still titled for it"
+        },
+        {
+          "id": "LOOK-21",
+          "name": "Settings’ audit log starts on the header’s line, at 1440 and at 412 px"
+        }
+      ]
+    },
+    {
+      "id": "polish",
+      "spec": "journeys/polish.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/page.tsx",
+        "app/platform/[tenantKey]/templates/page.tsx",
+        "app/platform/[tenantKey]/settings/[[...section]]/page.tsx",
+        "app/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "POLISH-01",
+          "name": "the sidebar lists each destination once, the footer as the OS has it"
+        },
+        {
+          "id": "POLISH-02",
+          "name": "a Settings section shows alone, its sections listed only in the sidebar"
+        },
+        {
+          "id": "POLISH-03",
+          "name": "on a 412 px phone the sheet holds the same rows, none twice"
+        },
+        {
+          "id": "POLISH-04",
+          "name": "the top bar names the platform and the page"
+        },
+        {
+          "id": "POLISH-05",
+          "name": "a page header’s title is the largest text above the content, at least 20 px"
+        },
+        {
+          "id": "POLISH-06",
+          "name": "the glow behind Home’s prompt has no bands"
+        },
+        {
+          "id": "POLISH-07",
+          "name": "primary buttons hold their text at 4.5:1 across their whole background"
+        },
+        {
+          "id": "POLISH-08",
+          "name": "each template has a cover of its own"
+        },
+        {
+          "id": "POLISH-09",
+          "name": "a loading list’s placeholders are the shape and height of its rows"
+        },
+        {
+          "id": "POLISH-10",
+          "name": "the landing headline leaves no word alone on a line"
+        }
+      ]
+    },
+    {
+      "id": "logo",
+      "spec": "journeys/logo.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/page.tsx",
+        "app/platform/[tenantKey]/settings/[[...section]]/page.tsx",
+        "app/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "LOGO-01",
+          "name": "the top-left logo is the platform’s, named by the platform, linking to its Home"
+        },
+        {
+          "id": "LOGO-04",
+          "name": "the logo fits its slot whole, keeping its proportions"
+        },
+        {
+          "id": "LOGO-07",
+          "name": "when the logo cannot load, the platform’s name stands in, never ibl.ai’s logo"
+        },
+        {
+          "id": "LOGO-08",
+          "name": "the landing page, with no platform chosen, keeps ibl.ai’s logo"
+        },
+        {
+          "id": "LOGO-02",
+          "name": "whatever logo the platform answers with is drawn, named by the platform"
+        },
+        {
+          "id": "LOGO-05",
+          "name": "on a 412 px phone the menu shows the platform’s logo, fitted to its slot"
+        },
+        {
+          "id": "LOGO-06",
+          "name": "another platform’s pages show that platform’s logo"
+        },
+        {
+          "id": "LOGO-03",
+          "name": "a member sees the same platform logo"
+        }
+      ]
+    },
+    {
+      "id": "dense",
+      "spec": "journeys/dense.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/page.tsx",
+        "app/platform/[tenantKey]/templates/page.tsx",
+        "app/platform/[tenantKey]/connectors/page.tsx",
+        "app/platform/[tenantKey]/automations/page.tsx",
+        "app/platform/[tenantKey]/settings/[[...section]]/page.tsx",
+        "app/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "DENSE-01",
+          "name": "a project row holds its picture, name, state and time in at most 64 px"
+        },
+        {
+          "id": "DENSE-02",
+          "name": "each state is a pill coloured by its meaning, with its words"
+        },
+        {
+          "id": "DENSE-03",
+          "name": "Mine, Shared with me and Search share one line, and Search opens the project search"
+        },
+        {
+          "id": "DENSE-04",
+          "name": "on a 412 px phone a row keeps its picture, name and pill"
+        },
+        {
+          "id": "DENSE-05",
+          "name": "the top bar is 56 px"
+        },
+        {
+          "id": "DENSE-06",
+          "name": "a header’s title is 20 px and the page’s content starts within 150 px"
+        },
+        {
+          "id": "DENSE-07",
+          "name": "Home shows the prompt, then recent projects, then one row of four templates"
+        },
+        {
+          "id": "DENSE-08",
+          "name": "Templates holds four cards to a row with 56 px covers, filters on one line"
+        },
+        {
+          "id": "DENSE-09",
+          "name": "no glow but behind Home’s and the landing page’s prompt"
+        },
+        {
+          "id": "DENSE-10",
+          "name": "cards, rows and inputs share an 8 px radius and one border, no resting shadow"
+        },
+        {
+          "id": "DENSE-11",
+          "name": "Base’s text keeps to 12, 13, 14, 16 and 20 px"
+        },
+        {
+          "id": "DENSE-12",
+          "name": "colour shows only in buttons, links, pills, pictures and covers"
+        }
+      ]
+    },
+    {
+      "id": "switch",
+      "spec": "journeys/switch.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/[projectId]/page.tsx",
+        "app/platform/[tenantKey]/profile/page.tsx",
+        "app/sso-login-complete/page.tsx",
+        "app/start/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "SWITCH-01",
+          "name": "Organizations opens the sign-in service’s chooser in its own tab, and Base stays where it was"
+        },
+        {
+          "id": "SWITCH-02",
+          "name": "a finished switch lands the tab that opened the chooser on the chosen platform’s Home, named in the top bar"
+        },
+        {
+          "id": "SWITCH-03",
+          "name": "a switch started from a project page lands on the chosen platform’s Home, not on the project"
+        },
+        {
+          "id": "SWITCH-04",
+          "name": "a member who picks their platform lands on it, where Base says building there needs an admin"
+        },
+        {
+          "id": "SWITCH-05",
+          "name": "picking ibl.ai’s shared platform lands on Base’s “doesn’t build on this platform” page, with its way back"
+        },
+        {
+          "id": "SWITCH-06",
+          "name": "a chooser closed without picking leaves Base as it was, still signed in"
+        },
+        {
+          "id": "SWITCH-07",
+          "name": "a sign-in with no switch started still takes a typed description to a new project"
+        },
+        {
+          "id": "SWITCH-08",
+          "name": "on a 412 px phone Organizations is reachable by touch, and the switch lands as on a desktop"
+        },
+        {
+          "id": "SWITCH-09",
+          "name": "another open tab follows a finished switch to the chosen platform within 5 seconds, still signed in"
+        },
+        {
+          "id": "SWITCH-10",
+          "name": "once both tabs settle, both stay on the chosen platform, and neither asks to sign in again"
+        },
+        {
+          "id": "SWITCH-11",
+          "name": "a tab holding an unsent message stays, says where the switch went, with Go, and follows once nothing is unsent"
+        },
+        {
+          "id": "SWITCH-12",
+          "name": "a session refreshed on the same platform in another tab moves no tab"
+        },
+        {
+          "id": "SWITCH-13",
+          "name": "in a held tab, a write the platform refuses is named in its own words, nothing shows as saved, and the switch line stays"
+        },
+        {
+          "id": "SWITCH-14",
+          "name": "a tab still loading when a switch finishes follows it too, and never puts the session back"
+        }
+      ]
+    },
+    {
+      "id": "credits",
+      "spec": "journeys/credits.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/profile/page.tsx",
+        "app/platform/[tenantKey]/admin/billing/page.tsx",
+        "app/platform/[tenantKey]/projects/[projectId]/page.tsx",
+        "app/start/page.tsx",
+        "app/platform/[tenantKey]/settings/[[...section]]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "CRED-01",
+          "name": "an admin refused for credits gets a notice and, on the same page, the plan picker to change their plan, theirs marked current"
+        },
+        {
+          "id": "CRED-02",
+          "name": "Add One-Time Credits closes the picker and opens the platform’s Billing"
+        },
+        {
+          "id": "CRED-03",
+          "name": "a plan change the platform accepts shows the new plan and balance without a reload"
+        },
+        {
+          "id": "CRED-04",
+          "name": "closed, the picker leaves the page as it was, and the next refusal opens it again"
+        },
+        {
+          "id": "CRED-05",
+          "name": "with billing turned off, an admin refused for credits goes to Billing, as before, from User mode too"
+        },
+        {
+          "id": "CRED-06",
+          "name": "on a platform whose plan can’t be read, an admin refused for credits goes to Billing and is never shown a plan"
+        },
+        {
+          "id": "CRED-07",
+          "name": "in User mode the same picker opens, and Add One-Time Credits turns Admin mode on, then opens Billing"
+        },
+        {
+          "id": "CRED-08",
+          "name": "one refusal that reaches Base twice within a second shows one notice and one picker"
+        },
+        {
+          "id": "CRED-09",
+          "name": "at 412 px every plan, Add One-Time Credits and Close are in reach of a thumb, and nothing scrolls sideways"
+        },
+        {
+          "id": "CRED-10",
+          "name": "a request refused for credits ends so, keeps every ready version, and the picker opens with the project’s line"
+        },
+        {
+          "id": "CRED-11",
+          "name": "a publish refused for credits says the platform is out of them, and the picker opens"
+        },
+        {
+          "id": "CRED-12",
+          "name": "a preview deploy refused for credits says so on the version, can be tried again, and the picker opens"
+        },
+        {
+          "id": "CRED-13",
+          "name": "a member is told their organization ran out of credits, with Contact Now, and offered no plan or Billing"
+        },
+        {
+          "id": "CRED-14",
+          "name": "a member whose refusal carries a plan list gets the SDK’s plan picker, no plan marked current, and no checkout opens"
+        },
+        {
+          "id": "CRED-15",
+          "name": "a member of a platform that sells its plans to its members gets the plan picker"
+        },
+        {
+          "id": "CRED-16",
+          "name": "with no platform but main, /start offers a platform of their own, and no credits notice shows"
+        },
+        {
+          "id": "CRED-17",
+          "name": "on a platform whose billing is off, Billing says so instead of the platform’s other settings"
+        },
+        {
+          "id": "CRED-18",
+          "name": "Contact Now writes to the platform’s support address, or to Base’s own when the platform names none"
+        },
+        {
+          "id": "CRED-19",
+          "name": "the plan picker opened from the top bar’s balance, Billing or Members’ credit limits asks for its plans with a return through the sign-in page"
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "spec": "journeys/session.journey.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenantKey]/page.tsx",
+        "app/platform/[tenantKey]/projects/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "SESSION-01",
+          "name": "a session the platform no longer accepts signs in again on opening a page, back to that page, with no refusal shown"
+        },
+        {
+          "id": "SESSION-02",
+          "name": "a session that ends mid-use signs in again on Base’s next refused call, back to the page it was for"
+        },
+        {
+          "id": "SESSION-03",
+          "name": "a live session’s refusal is named in Base’s words and sends nobody to sign in"
+        },
+        {
+          "id": "SESSION-04",
+          "name": "a list of the builder’s platforms that doesn’t load is named with a retry, and nobody is signed out"
         }
       ]
     }

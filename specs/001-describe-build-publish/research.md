@@ -193,7 +193,10 @@ iblai-web-frontend@632e5a48e, os@804efb8a, and the SDK installed in this repo (`
 ## R-D4 · Two writers
 
 - **Decision**: one writer per record (the project's builder) and a read-back after each write;
-  a missing key is a visible error.
+  a missing key is a visible error. An owner's records share one row, which the platform merges
+  without a lock, so two writes of different records at the same moment can undo one (PROJ-09,
+  2026-12-09): Base's writes take turns across a browser's tabs, and each record is read back again
+  3 s later and written again while undone, three times at most (PROJ-17, PROJ-18).
 - **Evidence**: no precondition or row lock on the metadata, project or org-metadata writes
   (`git grep -n -i -E 'if-match|HTTP_IF_MATCH|precondition'` → only unrelated hits;
   `select_for_update` absent from those views, present in `mentor_views.py` as the control).
@@ -227,7 +230,7 @@ iblai-web-frontend@632e5a48e, os@804efb8a, and the SDK installed in this repo (`
   `allow_anonymous: false`, and a `metadata` tag;
   its UUID goes to organization metadata under `apps.base` at once (an agent UUID is not
   confidential: the platform already publishes its default agent's there).
-- **Egress `none`**: the agent installs nothing (R-B3) and receives the starter as an upload
+- **Egress `none`** _(superseded by spec 007 research.md R2: `public`, to fetch ibl.ai’s base skills)_: the agent installs nothing (R-B3) and receives the starter as an upload
   (R-B2), so it needs no network; with no network and no credential, the platform keeps it to
   the app (FR-029).
 - **Members are refused by the platform** (finding C2): an admin-only agent "is in no Students
@@ -311,6 +314,8 @@ iblai-web-frontend@632e5a48e, os@804efb8a, and the SDK installed in this repo (`
 - **Decision**: Base says "building uses the platform's credits", never a rate it cannot read.
 
 ## R-B8 · How the starter reaches the agent (finding C1)
+
+_Superseded by spec 007 research.md R1–R3: Base uploads no starter; the agent clones ibl.ai’s base skills each request._
 
 - **Fact**: the upload route, `POST /api/ai-mentor/orgs/{org}/users/{me}/chat/files/upload-url/`
   (`M/urls/mentor_urls.py:1135`), refuses any content type the agent's model does not list

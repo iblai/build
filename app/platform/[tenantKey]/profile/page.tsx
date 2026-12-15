@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen";
 import { useEffect, useState } from "react";
 import { Profile } from "@iblai/iblai-js/web-containers";
 import { resolveAppTenant } from "@/lib/iblai/tenant";
@@ -39,9 +40,7 @@ export default function ProfilePage() {
 
   if (!ready || !tenantKey) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <p className="text-sm text-gray-400">Loading profile...</p>
-      </div>
+      <LoadingScreen className="min-h-0 flex-1" />
     );
   }
 

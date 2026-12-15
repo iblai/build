@@ -13,7 +13,10 @@ import {
 } from "@iblai/iblai-js/web-utils";
 import { useGetAccountBillingInfoQuery } from "@iblai/iblai-js/data-layer";
 import { PageHeader } from "@/components/page-header";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { useErrorText } from "@/components/platform/use-error-text";
+import { platformHome } from "@/lib/iblai/platform-switch";
+import { usePlatformSwitchHold } from "@/lib/iblai/platform-switch-hold";
 import { cn } from "@/lib/utils";
 import { readArchive } from "@/lib/base/artifacts";
 import { pagesOf } from "@/lib/base/pages";
@@ -21,9 +24,9 @@ import { preparePreview } from "@/lib/base/pipeline";
 import { publishVersion, takeDownPublished } from "@/lib/base/publish";
 import { CONTINUE_REQUEST, fixRequest } from "@/lib/base/prompts";
 import { savedReply, type SavedReply } from "@/lib/base/history";
-import { detailOf, readRecords, saveDetail, type ProjectDetail, type ProjectRow } from "@/lib/base/projects";
+import { detailOf, readRecords, saveDetail, touchProject, watchLost, type ProjectDetail, type ProjectRow } from "@/lib/base/projects";
 import { BEAT_MS, LIMIT_MS, elapsed, isRunning, useLeaveGuard, type Outcome } from "@/lib/base/request";
-import { cutSummary, preparing, readTurn, saveVersion, versionsOf, type Version } from "@/lib/base/versions";
+import { cutSummary, heldArchive, preparing, readTurn, saveVersion, versionsOf, type Version } from "@/lib/base/versions";
 import { ChatPane } from "./chat-pane";
 import { PreviewPane } from "./preview-pane";
 import { PublishBar } from "./publish-bar";
@@ -61,6 +64,8 @@ export function Workspace({
   const versionsRef = useRef(versions);
   versionsRef.current = versions;
   const [notice, setNotice] = useState<Notice | null>(null);
+  // A version whose preparation a passing platform failure stopped, in Base's words (PREV-06).
+  const [stalled, setStalled] = useState<{ n: number; text: string } | null>(null);
   const [stopping, setStopping] = useState(false);
   const [view, setView] = useState<"chat" | "preview">("chat");
   // The version a publish is putting live, and how the last one failed (US2).
@@ -91,16 +96,21 @@ export function Workspace({
   const billing = useGetAccountBillingInfoQuery({ platform_key: org });
 
   const stopReason = useRef<Stop | null>(null);
+  // The chat's last reply when a request started: still that one at its end, nothing new came (BUILD-27).
+  const startedWith = useRef(streamed);
   const refused = useRef(false);
+  // The request's touch of the project's row, which moves it to the top of the list (PROJ-15): the failure, if any.
+  const touched = useRef<Promise<unknown>>(Promise.resolve(null));
 
   const prepare = useCallback(
     async (version: Version) => {
       setVersions((vs) => vs.map((v) => (v.n === version.n ? version : v)));
+      setStalled((s) => (s?.n === version.n ? null : s));
       try {
         const done = await preparePreview({ org, owner: me, id: row.id, version, detail: () => detailRef.current, update });
         setVersions((vs) => vs.map((v) => (v.n === done.n ? done : v)));
       } catch (error) {
-        setNotice({ kind: "error", text: errorText(error) });
+        setStalled({ n: version.n, text: errorText(error) });
       }
     },
     [org, me, row.id, update, errorText],
@@ -109,12 +119,14 @@ export function Workspace({
   const started = useCallback(() => {
     stopReason.current = null;
     refused.current = false;
+    startedWith.current = latest.current.streamed;
     setNotice(null);
     const at = new Date().toISOString();
     void update((d) => ({ ...d, request: { startedAt: at, endedAt: null, outcome: null, beatAt: at } })).catch(
       (error) => setNotice({ kind: "error", text: errorText(error) }),
     );
-  }, [update, errorText]);
+    touched.current = touchProject(org, me, row.id).then(() => null, (error: unknown) => error);
+  }, [org, me, row.id, update, errorText]);
 
   const ended = useCallback(async () => {
     const { status: last, streamed: turnMessage } = latest.current;
@@ -124,14 +136,15 @@ export function Workspace({
     stopReason.current = null;
     refused.current = false;
     setStopping(false);
-    let reply: SavedReply = { content: turnMessage?.content ?? "", calls: turnMessage?.toolCalls ?? [] };
+    // The SDK chat can go back to idle by itself, its last reply still the earlier request's (BUILD-27).
+    const fresh = turnMessage !== startedWith.current;
+    let reply: SavedReply = fresh ? { content: turnMessage?.content ?? "", calls: turnMessage?.toolCalls ?? [] } : { content: "", calls: [] };
     // The chat errored, yet the platform may have finished the turn: its saved reply decides.
     const since = detailRef.current.request?.startedAt;
     if (outcome === "failed" && since) {
       const saved = await savedReply(org, me, detailRef.current.sessionId, since).catch(() => null);
       const archive = saved && readTurn(saved.calls).archive;
-      const known = archive && "artifactId" in archive && versionsRef.current.some((v) => v.artifactId === archive.artifactId);
-      if (saved && archive && !known) {
+      if (saved && archive && !heldArchive(archive, versionsRef.current)) {
         outcome = "finished";
         reply = saved;
       }
@@ -143,7 +156,9 @@ export function Workspace({
     if (outcome === "finished") {
       const turn = readTurn(reply.calls);
       const archive = turn.archive;
-      if (archive) {
+      if (heldArchive(archive, versionsRef.current)) {
+        // A version holds it already: the reply is an earlier request's (BUILD-27).
+      } else if (archive) {
         const shared = "artifactId" in archive;
         version = {
           n: detailRef.current.latestVersion + 1,
@@ -156,6 +171,14 @@ export function Workspace({
             ? preparing()
             : { ...preparing(), status: "failed", error: archive.problem === "tooLarge" ? "tooLarge" : "missing", detail: archive.detail },
         };
+      } else if (turn.machineDown) {
+        // The platform's machine crashed under the agent, the fetch with it (spec 007 Edge Cases).
+        outcome = "failed";
+        next = { kind: "machineDown" };
+      } else if (turn.fetchFailed) {
+        // Without ibl.ai's skills the agent builds nothing (spec 007 Edge Cases).
+        outcome = "failed";
+        next = { kind: "noSkills" };
       } else if (turn.files.length || turn.otherFiles) next = { kind: "noArchive" };
     }
     try {
@@ -172,10 +195,12 @@ export function Workspace({
     } catch (error) {
       next = { kind: "error", text: errorText(error) };
     }
+    const untouched = await touched.current;
+    if (untouched && !next) next = { kind: "error", text: t("notMoved", { reason: errorText(untouched) }) };
     setNotice(next);
     void billing.refetch();
     if (version?.preview.status === "preparing") void prepare(version);
-  }, [org, me, row.id, update, prepare, errorText, billing]);
+  }, [org, me, row.id, update, prepare, errorText, billing, t]);
 
   // The chat's turns, as Base's requests: a start, then one end (owner only).
   const wasActive = useRef(active);
@@ -221,6 +246,12 @@ export function Workspace({
     }, BEAT_MS);
     return () => clearInterval(follow);
   }, [notice?.kind, org, row.owner_username, row.id, me, update]);
+
+  // A change the platform kept undoing, after every rewrite (PROJ-18).
+  useEffect(
+    () => watchLost(org, row.id, (problem) => setNotice({ kind: "error", text: t("notKept", { reason: errorText(problem) }) })),
+    [org, row.id, t, errorText],
+  );
 
   // The clock, the mark another tab reads, and the 15-minute stop (FR-030).
   const [now, setNow] = useState(() => Date.now());
@@ -275,16 +306,17 @@ export function Workspace({
     setPublishError(null);
   };
 
-  useLeaveGuard(owner && (active || !!typed?.trim() || publishing !== null), t("leave"));
-  useEffect(() => {
-    document.title = `${row.name} · Base`;
-  }, [row.name]);
-
+  useDocumentTitle(`${row.name} · Base`);
+  const holding = owner && (active || !!typed?.trim() || publishing !== null);
+  useLeaveGuard(holding, t("leave"));
+  // Another tab's switch waits while this page holds work; refused writes still show here (FR-014).
+  const held = usePlatformSwitchHold(holding);
+  const switchedTo = held ? { name: held.name, go: () => window.location.assign(platformHome(held.key)) } : null;
   const firstRequest = owner && !detail.request && versions.length === 0 ? row.description : null;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader title={row.name} description={owner ? undefined : t("readOnly", { owner: row.owner_username })} />
-      <div role="tablist" aria-label={t("views")} className="flex shrink-0 gap-1 border-b border-[var(--border-color,#e5e7eb)] bg-white px-4 py-1.5 md:hidden">
+      <div role="tablist" aria-label={t("views")} className="flex shrink-0 gap-1 border-b border-[var(--border-color,#e5e7eb)] bg-white/75 px-4 py-1.5 backdrop-blur-md md:hidden">
         {(["chat", "preview"] as const).map((name) => (
           <button
             key={name}
@@ -317,6 +349,7 @@ export function Workspace({
             stopping={stopping}
             canStop={status === "streaming"}
             notice={notice}
+            switchedTo={switchedTo}
             onStop={() => stop("stopped")}
             onContinue={() => send(CONTINUE_REQUEST)}
             onRetry={retry}
@@ -331,10 +364,13 @@ export function Workspace({
             on402={() => {
               refused.current = true;
             }}
-            onFailure={(error) => setNotice({ kind: "error", text: errorText(error) })}
+            onShowVersion={() => {
+              setView("preview");
+              document.getElementById("panel-preview")?.focus();
+            }}
           />
         </section>
-        <section id="panel-preview" aria-label={t("preview")} className={cn("flex min-h-0 min-w-0 flex-1 flex-col", view !== "preview" && "max-md:hidden")}>
+        <section id="panel-preview" tabIndex={-1} aria-label={t("preview")} className={cn("flex min-h-0 min-w-0 flex-1 flex-col", view !== "preview" && "max-md:hidden")}>
           <PreviewPane
             name={row.name}
             preview={detail.preview}
@@ -347,6 +383,7 @@ export function Workspace({
               send(fixRequest(v.n, reason, v.preview.logTail ?? ""));
             }}
             onRetry={(v) => void prepare({ ...v, preview: preparing() })}
+            stalled={stalled}
             readPages={readPages}
             publish={
               <PublishBar

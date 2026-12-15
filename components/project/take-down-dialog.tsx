@@ -1,5 +1,6 @@
 "use client";
 
+import { ButtonBusy } from "@/components/busy";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -63,7 +64,7 @@ export function TakeDownDialog({
             {t("cancel")}
           </Button>
           <Button type="button" variant="destructive" disabled={busy} onClick={() => void confirm()}>
-            {busy ? t("takingDown") : error ? t("retry") : t("takeDown")}
+            <ButtonBusy busy={busy} label={error ? t("retry") : t("takeDown")} busyLabel={t("takingDown")} />
           </Button>
         </DialogFooter>
       </DialogContent>

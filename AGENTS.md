@@ -15,7 +15,8 @@ own ibl.ai platform, they try each version in a preview and publish the one they
 like (spec `specs/001-describe-build-publish/`). It is built on the `@iblai/iblai-js`
 SDK, from **vibe-starter**, and holds no platform API token: every call goes from
 the browser with the signed-in admin's session. The app Base's agent builds starts
-from `starter/`, packed into `public/base-starter.zip`.
+from the vibe-starter in ibl.ai's skills (`iblai/base`), which the agent clones on
+its machine at each request.
 
 ## Decisions (from /iblai-vibe-start)
 
@@ -108,8 +109,7 @@ components), the wiring in BRAND.md.
 | `app/platform/[tenantKey]/projects/[projectId]/page.tsx` | A project: `components/project/workspace.tsx` — the SDK `<Chat>` on the project's session beside the preview, versions, publishing |
 | `app/platform/[tenantKey]/{profile,account,notifications,admin/**}` | The SDK's own pages; admin pages for admins in Admin mode |
 | `app/sso-login-complete/` | Sign-in return; `/start` by default |
-| `lib/base/` | Base's platform work: `dm.ts` (the one DM client, every failure a `kind`), `setup.ts`, `projects.ts`, `versions.ts`, `turn.ts`, `artifacts.ts`, `hosting.ts`, `pipeline.ts` (a version into the preview), `publish.ts`, `pages.ts`, `request.ts`, `upload.ts`, `prompts.ts`, `names.ts` |
-| `starter/` | The app the agent builds on, session-only; `scripts/pack-starter.mjs` zips it before `dev` and `build` |
+| `lib/base/` | Base's platform work: `dm.ts` (the one DM client, every failure a `kind`), `setup.ts`, `projects.ts`, `versions.ts`, `turn.ts`, `artifacts.ts`, `hosting.ts`, `pipeline.ts` (a version into the preview), `publish.ts`, `pages.ts`, `request.ts`, `prompts.ts`, `names.ts` |
 | `lib/iblai/` | `config.ts` (env), `tenant.ts` (`resolveAppTenant`, `buildablePlatforms`), `metadata.ts` (`useOrgSettings`), `auth-utils.ts` |
 | `providers/iblai-providers.tsx`, `store/iblai-store.ts` | SDK providers; public routes are `/` and `/sso-login*`; the store's slice keys are fixed by the SDK |
 | `e2e/` | Playwright journeys, one checkpoint per page, control and state; `COVERAGE.md` + `coverage.json`, checked by `pnpm e2e:coverage` |
@@ -129,6 +129,9 @@ components), the wiring in BRAND.md.
   never a silent fallback.
 - `<Chat>` never remounts except through its `key`; `reactStrictMode` stays `false`
   (SDK voice bug). Keep `public/sw.js` — `ServiceWorkerProvider` registers it.
+- The builder's system prompt holds no `{` or `}`: the platform turns them into
+  parentheses (`replace_braces`) and breaks the lay-out script in it;
+  `__tests__/base-prompts.test.ts` checks.
 
 ## SDK Imports
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SKILL_DESCRIPTION, SKILL_TEXT } from "../lib/base/prompts";
-import { MachineUnavailable, agentSettings, builderVersion, ensureBase, ranCommand, skillSlug, type PlatformSetup } from "../lib/base/setup";
+import { MachineUnavailable, SkillsUnreachable, agentSettings, builderVersion, checkResult, ensureBase, skillSlug, type PlatformSetup } from "../lib/base/setup";
 import { runTurn, type Frame } from "../lib/base/turn";
 import { fakePlatform } from "./fake-platform";
 
@@ -32,14 +32,17 @@ class FakeSocket {
   }
 }
 
-/** The machine answers the check with the nonce it was given. */
-const machineWorks: Script = (sent, socket) => {
-  const nonce = /base-machine-(\w+)/.exec(String(sent.prompt))?.[1];
-  socket.emit("not json");
-  socket.emit({ type: "tool_call", value: { name: "execute", tool_input: { command: `echo base-machine-${nonce}` } } });
-  socket.emit({ type: "tool_call.end", value: { name: "execute", result: `base-machine-${nonce}\n` } });
-  socket.emit({ data: "", eos: true });
-};
+/** The machine answers the check: the nonce it was given and `skills` skill files fetched. */
+const machineFetches =
+  (skills: number): Script =>
+  (sent, socket) => {
+    const nonce = /base-machine-(\w+)/.exec(String(sent.prompt))?.[1];
+    socket.emit("not json");
+    socket.emit({ type: "tool_call", value: { name: "execute", tool_input: { command: `echo base-machine-${nonce}` } } });
+    socket.emit({ type: "tool_call.end", value: { name: "execute", result: `Cloning into '/workspace/.cache/base'...\nbase-machine-${nonce} skills=${skills}\n` } });
+    socket.emit({ data: "", eos: true });
+  };
+const machineWorks = machineFetches(166);
 
 describe("one turn on the chat socket", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -93,18 +96,39 @@ describe("Base on a platform", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("brings an older Base's agent and skill up to date without checking the machine again", async () => {
+  it("brings an older Base's agent and skill up to date and checks the machine again (research.md R5)", async () => {
+    vi.stubGlobal("WebSocket", FakeSocket);
+    vi.stubGlobal("crypto", { randomUUID: () => "abcdef12-0000", subtle });
+    FakeSocket.script = machineWorks;
     const calls = routes(slugTaken);
     const save = vi.fn<(patch: PlatformSetup) => Promise<void>>(async () => {});
     const steps: string[] = [];
     const setup = { builderAgentId: "8b6c1d2e-agent", machineCheckedAt: "t", builderVersion: "older" };
     await expect(ensureBase({ org: "acme", admin: "ada", setup, save, onStep: (s) => steps.push(s) })).resolves.toBe("8b6c1d2e-agent");
 
-    expect(steps).toEqual(["agent"]);
-    expect(calls.map((c) => c.method)).toEqual(["PUT", "POST", "GET", "PATCH"]);
+    expect(steps).toEqual(["agent", "machine"]);
+    expect(calls.map((c) => c.method)).toEqual(["PUT", "POST", "GET", "PATCH", "POST"]);
+    expect(calls[0].body).toMatchObject({ virtual_machine_egress: "public" });
+    // An agent an older Base named "base-builder" is renamed (BUILD-22).
+    expect(calls[0].body).toMatchObject({ mentor_name: "Base" });
     expect(calls[3].body).toEqual({ description: SKILL_DESCRIPTION, instruction: SKILL_TEXT });
     expect(save).toHaveBeenCalledOnce();
-    expect(save).toHaveBeenCalledWith({ ...setup, builderVersion: await builderVersion("acme", "8b6c1d2e-agent") });
+    expect(save).toHaveBeenCalledWith({
+      builderAgentId: "8b6c1d2e-agent",
+      machineCheckedAt: expect.not.stringMatching(/^t$/),
+      builderVersion: await builderVersion("acme", "8b6c1d2e-agent"),
+    });
+  });
+
+  it("refuses a platform whose machine ran the check but fetched no skills, and saves nothing", async () => {
+    vi.stubGlobal("WebSocket", FakeSocket);
+    vi.stubGlobal("crypto", { randomUUID: () => "abcdef12-0000", subtle });
+    FakeSocket.script = machineFetches(0);
+    routes(slugTaken);
+    const save = vi.fn<(patch: PlatformSetup) => Promise<void>>(async () => {});
+    const setup = { builderAgentId: "8b6c1d2e-agent", machineCheckedAt: "t", builderVersion: "older" };
+    await expect(ensureBase({ org: "acme", admin: "ada", setup, save })).rejects.toBeInstanceOf(SkillsUnreachable);
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("refuses loudly when the skill's slug is taken by none it can find", async () => {
@@ -125,7 +149,7 @@ describe("Base on a platform", () => {
     expect(agentId).toBe("8b6c1d2e-agent");
     expect(steps).toEqual(["agent", "machine"]);
     expect(calls.map((c) => c.method)).toEqual(["POST", "PUT", "POST", "POST"]);
-    expect(calls[0].body).toMatchObject({ template_name: "ai-mentor", new_mentor_name: "base-builder" });
+    expect(calls[0].body).toMatchObject({ template_name: "ai-mentor", new_mentor_name: "Base" });
     expect(calls[1].body).toEqual(agentSettings("acme", "8b6c1d2e-agent"));
     expect(calls[2].body).toMatchObject({ slug: skillSlug("8b6c1d2e-agent"), mentor: "8b6c1d2e-agent", skill_type: "custom" });
     expect(save).toHaveBeenNthCalledWith(1, { builderAgentId: "8b6c1d2e-agent" });
@@ -161,10 +185,17 @@ describe("Base on a platform", () => {
     });
   });
 
-  it("proves the machine only by the command's own output", () => {
+  it("proves the machine and the fetch only by the command's own output", () => {
     const end = (result: string, name = "execute"): Frame => ({ type: "tool_call.end", value: { name, result } });
-    expect(ranCommand([end("base-machine-n1\n")], "n1")).toBe(true);
-    expect(ranCommand([end("base-machine-n1", "write_file")], "n1")).toBe(false);
-    expect(ranCommand([{ type: "tool_call", value: { name: "execute" } }, end("")], "n1")).toBe(false);
+    expect(checkResult([end("base-machine-n1 skills=166\n")], "n1")).toBe("ok");
+    expect(checkResult([end("base-machine-n1 skills=0\n")], "n1")).toBe("skills");
+    // A refused profile still ends an execute call, with the refusal as its result (research.md R2).
+    expect(checkResult([end("Error: the virtual machine is currently unavailable (egress profile 'custom' not permitted for tenant).")], "n1")).toBe("skills");
+    expect(checkResult([end("base-machine-n1 skills=9", "write_file")], "n1")).toBe("none");
+    expect(checkResult([{ type: "tool_call", value: { name: "execute" } }], "n1")).toBe("none");
+  });
+
+  it("gives the agent's machine internet access to fetch ibl.ai's skills", () => {
+    expect(agentSettings("acme", "a1")).toMatchObject({ virtual_machine_egress: "public", enable_virtual_machine: true });
   });
 });

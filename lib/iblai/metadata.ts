@@ -93,9 +93,12 @@ export function useUserSettings<T extends UserSettings = UserSettings>(
     settings,
     update,
     remove,
-    isLoading: query.isLoading,
+    // A read tried again after it failed is loading too: there is still nothing to show.
+    isLoading: query.isLoading || (query.isFetching && query.data === undefined),
     isSaving: mutation.isLoading,
     error: query.error ?? mutation.error,
+    /** The read's own failure, never a save's. */
+    loadError: query.isError ? query.error : undefined,
     refetch: query.refetch,
   };
 }
@@ -165,9 +168,12 @@ export function useOrgSettings<T extends OrgSettings = OrgSettings>(
   return {
     settings,
     update,
-    isLoading: query.isLoading,
+    // A read tried again after it failed is loading too: there is still nothing to show.
+    isLoading: query.isLoading || (query.isFetching && query.data === undefined),
     isSaving: mutation.isLoading,
     error: query.error ?? mutation.error,
+    /** The read's own failure, never a save's. */
+    loadError: query.isError ? query.error : undefined,
     refetch: query.refetch,
   };
 }

@@ -11,6 +11,10 @@ export function fakePlatform(routes: Route[]): Call[] {
   const ls = { getItem: (key: string) => store[key] ?? null };
   vi.stubGlobal("localStorage", ls);
   vi.stubGlobal("window", { localStorage: ls, location: { pathname: "/platform/acme" } });
+  // The layout's CreditExhaustionHandler, taking a credits refusal's event.
+  const page = new EventTarget();
+  page.addEventListener("creditsexhausted", (event) => event.preventDefault());
+  vi.stubGlobal("document", page);
   vi.stubGlobal(
     "fetch",
     vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url, init) => {

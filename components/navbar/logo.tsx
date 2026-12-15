@@ -1,20 +1,38 @@
 'use client';
 
-import Image from 'next/image';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { platformPath } from '@/lib/iblai/tenant';
+import config from '@/lib/iblai/config';
+import { readTenants } from '@/lib/iblai/tenant';
 
-export function Logo() {
+/**
+ * The platform's own logo, as the platform answers for it (its upload, else ibl.ai's), linking to
+ * its Home; its name stands in if the image cannot load (spec 004 LOGO-01 to LOGO-07).
+ */
+export function Logo({ tenantKey }: { tenantKey: string }) {
+  const [name, setName] = useState(tenantKey);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const entry = readTenants().find((t) => t.key === tenantKey);
+    setName(entry?.platform_name || tenantKey);
+    setFailed(false);
+  }, [tenantKey]);
+
   return (
-    <Link href={platformPath()} className="flex items-center">
-      <Image
-        src="/images/iblai-logo.png"
-        alt="ibl.ai"
-        width={120}
-        height={40}
-        className="h-6 w-auto sm:h-7 md:h-8"
-        priority
-      />
+    <Link href={`/platform/${tenantKey}`} className="flex h-8 max-w-[160px] min-w-0 items-center rounded-sm focus-visible:ring-2 focus-visible:ring-[#0058cc] focus-visible:outline-none">
+      {failed ? (
+        <span className="truncate text-base font-semibold text-gray-900">{name}</span>
+      ) : (
+        // A user upload, PNG or SVG: drawn as is, never through the image optimizer.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={tenantKey}
+          src={`${config.dmUrl()}/api/core/orgs/${encodeURIComponent(tenantKey)}/logo/`}
+          alt={name}
+          className="h-full w-auto max-w-full object-contain object-left"
+          onError={() => setFailed(true)}
+        />
+      )}
     </Link>
   );
 }

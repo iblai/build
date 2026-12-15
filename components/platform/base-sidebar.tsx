@@ -3,8 +3,9 @@
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { LayoutGrid, Shield } from "lucide-react";
+import { LayoutGrid, Settings, Shield } from "lucide-react";
 import { InviteUserDialog } from "@iblai/iblai-js/web-containers";
+import { useSubscriptionConfig } from "@iblai/iblai-js/web-utils";
 import {
   PlatformAccountSheet,
   PlatformSidebar,
@@ -12,16 +13,19 @@ import {
   type PlatformSidebarFooterActionId,
   type PlatformSidebarSectionConfig,
 } from "@iblai/iblai-js/web-containers/next";
+import { AdminModeSwitch } from "@/components/navbar/admin-mode-switch";
 import { Logo } from "@/components/navbar/logo";
+import { SearchDialog } from "@/components/projects/search-dialog";
 import config from "@/lib/iblai/config";
 import { platformPath } from "@/lib/iblai/tenant";
+import { SECTIONS } from "@/lib/base/settings-sections";
 
 type AccountTab = Exclude<PlatformSidebarFooterActionId, "notifications" | "invites">;
 
 /**
  * The SDK's `PlatformSidebar`, the OS's shell (constitution IV): the logo, New project, Base's
- * rows, the admin rows in Admin mode, and the SDK footer as shipped, its rows opening the
- * SDK's dialogs in place. RBAC stays off, as in the rest of the starter (account-panel.tsx).
+ * rows (Search opens a dialog), the admin rows in Admin mode, and the SDK footer as shipped, its rows opening the
+ * SDK's dialogs in place; a member gets Home and Profile. RBAC stays off, as in the rest of Base.
  */
 export function BaseSidebar({
   tenantKey,
@@ -39,14 +43,18 @@ export function BaseSidebar({
   currentTenant?: { key?: string | null } | null;
 }) {
   const t = useTranslations("Nav");
+  const st = useTranslations("Settings");
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
   const [sheet, setSheet] = useState<AccountTab | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  // The platform's main organization, never Base's own setting (FR-016).
+  const { mainTenantKey: platformMainOrg } = useSubscriptionConfig();
   // The SDK starts every section closed; open the one that holds the page.
   const pathname = usePathname() ?? "";
   const [openSection, setOpenSection] = useState<string | null>(() =>
-    pathname.startsWith(platformPath("/admin")) ? "admin" : "base",
+    pathname.startsWith(platformPath("/admin")) ? "admin" : pathname.startsWith(platformPath("/settings")) ? "settings" : "base",
   );
 
   // The SDK closes the phone's sheet only for its own links; a dialog opened here closes it first.
@@ -68,14 +76,46 @@ export function BaseSidebar({
         label: t("base"),
         icon: LayoutGrid,
         items: [
-          { id: "projects", label: t("home"), href: platformPath(), exact: true },
+          { id: "home", label: t("home"), href: platformPath(), exact: true },
+          // Building is an admin's (FR-015): a member is offered none of it (NAV-06).
+          ...(isAdmin
+            ? [
+                { id: "search", label: t("search"), href: platformPath("/search") },
+                { id: "projects", label: t("projects"), href: platformPath("/projects") },
+                { id: "templates", label: t("templates"), href: platformPath("/templates") },
+                { id: "connectors", label: t("connectors"), href: platformPath("/connectors") },
+                { id: "automations", label: t("automations"), href: platformPath("/automations") },
+              ]
+            : []),
           { id: "profile", label: t("profile"), href: platformPath("/profile") },
         ],
       },
+      // Search opens its dialog in place (FIND-01).
+      onItemSelect: (id) => {
+        if (id !== "search") return;
+        if (isMobile) setOpenMobile(false);
+        setSearchOpen(true);
+        return false;
+      },
     };
-    if (!(isAdmin && adminMode)) return [base];
+    // Settings opens its sections in the sidebar, the page showing one alone (spec 005 POLISH-02).
+    const settings: PlatformSidebarSectionConfig = {
+      type: "menu",
+      menu: {
+        id: "settings",
+        label: t("settings"),
+        icon: Settings,
+        items: SECTIONS.map((s) => ({ id: s, label: st(`sections.${s}`), href: platformPath(`/settings/${s}`) })),
+      },
+    };
+    // Below 768 px the top bar hides the Admin mode switch, so a phone's drawer holds it (SC-006).
+    const phone: PlatformSidebarSectionConfig[] =
+      isMobile && isAdmin ? [{ type: "custom", id: "admin-mode", render: () => <AdminModeSwitch className="px-2 py-2" /> }] : [];
+    if (!isAdmin) return [base];
+    if (!adminMode) return [base, settings, ...phone];
     return [
       base,
+      settings,
       {
         type: "menu",
         menu: {
@@ -91,20 +131,25 @@ export function BaseSidebar({
           ],
         },
       },
+      ...phone,
     ];
-  }, [isAdmin, adminMode, t]);
+  }, [isAdmin, adminMode, t, st, isMobile, setOpenMobile]);
 
   return (
     <>
       <PlatformSidebar
-        logo={<Logo />}
-        primaryAction={{
-          label: t("newProject"),
-          onClick: () => {
-            if (isMobile) setOpenMobile(false);
-            router.push(platformPath());
-          },
-        }}
+        logo={<Logo tenantKey={tenantKey} />}
+        primaryAction={
+          isAdmin
+            ? {
+                label: t("newProject"),
+                onClick: () => {
+                  if (isMobile) setOpenMobile(false);
+                  router.push(`${platformPath()}?new=1`);
+                },
+              }
+            : null
+        }
         sections={sections}
         openSectionId={openSection === "admin" && !(isAdmin && adminMode) ? "base" : openSection}
         onOpenSectionChange={setOpenSection}
@@ -127,13 +172,14 @@ export function BaseSidebar({
         username={username ?? ""}
         email={email}
         onInviteClick={() => setInviteOpen(true)}
-        mainPlatformKey={config.mainTenantKey()}
+        mainPlatformKey={platformMainOrg}
         authUrl={config.authUrl()}
         currentSpa="base"
         platformBaseDomain={config.platformBaseDomain()}
         enableRbac={false}
         rbacPermissions={{}}
       />
+      <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
       <InviteUserDialog isOpen={inviteOpen} onClose={() => setInviteOpen(false)} tenant={tenantKey} />
     </>
   );

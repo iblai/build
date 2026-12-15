@@ -89,9 +89,11 @@ export function PublishDialog({
           <DialogHeader>
             <DialogTitle className="pr-6">{t("title", { name })}</DialogTitle>
             <DialogDescription>
-              {published
-                ? t("changesDescription", { n: version, live: published.version, address: host(published.siteUrl) })
-                : t("firstDescription", { n: version })}
+              {!published
+                ? t("firstDescription", { n: version })
+                : published.version < version
+                  ? t("changesDescription", { n: version, live: published.version, address: host(published.siteUrl) })
+                  : t("liveDescription")}
             </DialogDescription>
           </DialogHeader>
 

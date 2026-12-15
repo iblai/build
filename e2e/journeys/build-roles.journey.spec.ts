@@ -1,5 +1,4 @@
 import { test, expect, appHost as root, platformKey, settleAuth } from './helpers';
-import type { Page } from '@playwright/test';
 import { submitLogin } from '../login';
 import {
   BUILD_MS,
@@ -8,8 +7,12 @@ import {
   description,
   orgMetadata,
   projectUrl,
-  starterChip,
+  readyToSend,
+  attachments,
+  setOnboarded,
   startProject,
+  usernameOf,
+  versionReady,
 } from './build-helpers';
 
 /**
@@ -22,18 +25,6 @@ import {
 const appHost = `${root}/platform/${platformKey}`;
 
 /** The signed-in user's username, as the SDK keeps it. */
-const usernameOf = (page: Page) =>
-  page.evaluate(() => {
-    for (const key of ['userData', 'ibl_user_data']) {
-      try {
-        const name = JSON.parse(localStorage.getItem(key) ?? 'null')?.user_nicename;
-        if (name) return String(name);
-      } catch {
-        // the next key
-      }
-    }
-    return '';
-  });
 
 test.describe('build roles journey: another admin', () => {
   test.setTimeout(5 * 60_000);
@@ -55,10 +46,13 @@ test.describe('build roles journey: another admin', () => {
     const id = await startProject(admin, description('a page that says hello'));
     await admin.close();
 
+    // The onboarding journey resets this account's answers; its welcome dialog has a Continue of its own.
+    await settleAuth(page);
+    await setOnboarded(page, true);
     await page.goto(projectUrl(id));
     await expect(page.getByText(`Only ${owner} can continue this project.`)).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('#chat-input-textarea:enabled')).toHaveCount(0);
-    await expect(starterChip(page)).toHaveCount(0);
+    await expect(attachments(page)).toHaveCount(0);
     for (const name of ['Stop', 'Continue', 'Try again', 'Fix it', 'Publish']) {
       await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
     }
@@ -121,6 +115,27 @@ test.describe('build roles journey: the builder on a phone', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
+
+  test('BUILD-24 · at 412 px the chat’s frame starts and ends on the lines of the project’s title', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await startProject(page, description('a page that says hello'));
+    await expect(composer(page)).toBeVisible({ timeout: 60_000 });
+    const edges = await page.evaluate(() => {
+      // The title's lines: the content box of the header row that holds it.
+      const row = document.querySelector('#main-content h1')!.parentElement!.parentElement!.parentElement!;
+      const rect = row.getBoundingClientRect();
+      const pad = getComputedStyle(row);
+      const title = { left: rect.left + parseFloat(pad.paddingLeft), right: rect.right - parseFloat(pad.paddingRight) };
+      // The chat's frame as painted: the outermost box with a border inside the Chat region.
+      const region = document.querySelector('[aria-label="Chat"]')!;
+      let frame: Element | null = null;
+      for (let e: Element | null = document.querySelector('#chat-input-textarea'); e && e !== region; e = e.parentElement)
+        if (parseFloat(getComputedStyle(e).borderLeftWidth) > 0) frame = e;
+      const painted = frame!.getBoundingClientRect();
+      return { title: [Math.round(title.left), Math.round(title.right)], box: [Math.round(painted.left), Math.round(painted.right)] };
+    });
+    expect(edges.box).toEqual(edges.title);
+  });
 });
 
 test.describe('build roles journey: the builder', () => {
@@ -128,7 +143,7 @@ test.describe('build roles journey: the builder', () => {
     test.setTimeout(10 * 60_000);
     await page.setViewportSize({ width: 412, height: 915 });
     await startProject(page, description('a page that says hello'));
-    await expect(starterChip(page)).toHaveAttribute('data-status', 'success', { timeout: 60_000 });
+    await readyToSend(page);
 
     // Tab from the views to the composer, and send with Enter.
     await page.getByRole('tab', { name: 'Chat' }).focus();
@@ -180,18 +195,20 @@ test.describe('build roles journey: the builder', () => {
     const settings = (await orgMetadata(page)) as Record<string, unknown>;
 
     await startProject(page, description('a help desk where customers ask an AI agent about their orders'));
-    await expect(starterChip(page)).toHaveAttribute('data-status', 'success', { timeout: 60_000 });
+    await readyToSend(page);
     await composer(page).press('Enter');
+    await versionReady(page, 1);
     const pane = page.getByRole('region', { name: 'Preview' });
-    await expect(pane.getByText('Version 1', { exact: true })).toBeVisible({ timeout: BUILD_MS });
     const site = (await pane.locator('iframe').getAttribute('src'))!;
 
     expect(await madeHere(before)).toEqual([]);
     // The platform's own settings are as they were, and no app's namespace was added.
-    const { apps: appsAfter, ...restAfter } = (await orgMetadata(page)) as Record<string, unknown>;
-    const { apps: appsBefore, ...restBefore } = settings;
-    expect(restAfter).toEqual(restBefore);
-    expect(Object.keys(appsAfter as object).sort()).toEqual(Object.keys(appsBefore as object).sort());
+    // Other apps' namespaces (an SIS's `sis`) change under their own runs, so only their names are compared.
+    const after = (await orgMetadata(page)) as Record<string, unknown>;
+    const own = (m: Record<string, unknown>) => Object.fromEntries(Object.entries(m).filter(([, v]) => v === null || typeof v !== 'object'));
+    expect(Object.keys(after).sort()).toEqual(Object.keys(settings).sort());
+    expect(own(after)).toEqual(own(settings));
+    expect(Object.keys(after.apps as object).sort()).toEqual(Object.keys(settings.apps as object).sort());
 
     // The built app, in its own tab, signs in like any app and opens on its first-run screen.
     const app = await browser.newPage({ storageState: { cookies: [], origins: [] } });
@@ -200,18 +217,56 @@ test.describe('build roles journey: the builder', () => {
     await submitLogin(app, process.env.PLAYWRIGHT_USERNAME!, process.env.PLAYWRIGHT_PASSWORD!);
     // The SDK's first sign-in can bounce through the login page again, even after /setup showed,
     // and land on the home page: back to /setup and its first step until the second one holds.
-    const named = app.getByRole('heading', { name: 'What is this app called?' });
-    const agentStep = app.getByRole('heading', { name: 'Which agent does the home page talk to?' });
+    // The agent words the vibe-starter's screens for its app ("What is this help desk called?").
+    const named = app.getByRole('heading', { name: /^What is this .+ called\?$/ });
+    const createAgent = app.getByRole('button', { name: /\bcreate\b/i });
     await expect(async () => {
       await app.waitForURL((url) => url.href.startsWith(site) && !url.pathname.startsWith('/sso-login'), { timeout: 30_000 });
       if (new URL(app.url()).pathname !== '/setup') await app.goto(`${site}/setup`);
       await expect(named).toBeVisible({ timeout: 20_000 });
-      await app.getByLabel('App name').fill('E2E help desk');
+      await app.getByRole('textbox').first().fill('E2E help desk');
       await app.getByRole('button', { name: 'Continue' }).click({ timeout: 10_000 });
-      await expect(agentStep).toBeVisible({ timeout: 20_000 });
+      await expect(createAgent).toBeVisible({ timeout: 20_000 });
     }).toPass({ timeout: 240_000 });
-    await expect(app.getByRole('button', { name: 'Create a new agent instead' })).toBeVisible();
     await app.close();
     expect(await madeHere(before)).toEqual([]);
+  });
+
+  test('BUILD-21 · the chat keeps its full width: it offers no canvas, and none opens in it', async ({ page }) => {
+    test.setTimeout(5 * 60_000);
+    await startProject(page, description('a page that says hello'));
+    await expect(composer(page)).toBeVisible({ timeout: 60_000 });
+    const chat = page.getByRole('region', { name: 'Chat' });
+    await expect(chat.getByRole('button', { name: 'Canvas', exact: true })).toHaveCount(0);
+    // A turn that hands a file over streams it as an artifact: the SDK's own events, as a live turn sends them.
+    await page.evaluate(() => {
+      const detail = { artifactId: '990001', title: 'app.zip', fileExtension: 'zip', isUpdate: false };
+      window.dispatchEvent(new CustomEvent('artifact-stream-start', { detail }));
+      window.dispatchEvent(new CustomEvent('artifact-stream-end', { detail: { ...detail, content: '' } }));
+    });
+    await page.waitForTimeout(2_000);
+    await expect(chat.getByRole('textbox', { name: 'Text editor' })).toHaveCount(0);
+  });
+
+  test('BUILD-22 · the chat names the agent Base, never its internal name', async ({ page }) => {
+    test.setTimeout(5 * 60_000);
+    await startProject(page, description('a page that says hello'));
+    await expect(composer(page)).toBeVisible({ timeout: 60_000 });
+    const chat = page.getByRole('region', { name: 'Chat' });
+    await expect(chat.getByRole('heading', { name: 'Base', exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(chat.getByText('base-builder')).toHaveCount(0);
+  });
+
+  test('BUILD-23 · Base’s instructions name each version’s file anew, without code the platform could change, and share the path it prints', async ({ page }) => {
+    test.setTimeout(5 * 60_000);
+    await startProject(page, description('a page that says hello'));
+    const me = await usernameOf(page);
+    const apps = (await orgMetadata(page)).apps as Record<string, Record<string, string>>;
+    const settings = `/api/ai-mentor/orgs/${platformKey}/users/${me}/mentors/${apps.base.builderAgentId}/settings/`;
+    const { status, body } = await asUser(page, 'GET', settings);
+    expect(status).toBe(200);
+    // As Base wrote it: with no braces, the platform keeps the command whole, and the file is named app-<time>.zip (BUILD-26).
+    expect(body.system_prompt).toContain('out = "/workspace/.cache/out/app-" + time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + ".zip"');
+    expect(body.system_prompt).toContain('then call share_files with the path it prints.');
   });
 });

@@ -35,15 +35,17 @@ export function uniqueName(name: string, taken: Iterable<string>): string {
   for (let n = 2; ; n++) if (!names.has(`${base} ${n}`.toLocaleLowerCase())) return `${base} ${n}`;
 }
 
-/** A slug for `name`: ASCII letters, digits and dashes, at most 55 characters. */
+/** A slug for `name`: ASCII letters, digits and dashes, at most 55 characters, cut at a whole word (PUB-11). */
 export function slugFrom(name: string): string {
-  const slug = name
+  const whole = name
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .slice(0, 55)
     .replace(/^-+|-+$/g, "");
+  const cut = whole.length > 55 ? whole.slice(0, 56) : whole;
+  const word = cut.length > 55 ? cut.slice(0, cut.lastIndexOf("-")) : cut;
+  const slug = (word || whole.slice(0, 55)).replace(/-+$/, "");
   return SLUG.test(slug) ? slug : "app";
 }
 

@@ -84,3 +84,68 @@
     @apply font-sans;
     }
 }
+/* Spec 003: Base's own cards, entrance motion and the gradient focus ring; motion only for users who allow it. */
+@layer components {
+  /* One card, row and input: 8 px, a hairline border, no resting shadow (spec 006 R5). */
+  .base-card {
+    @apply rounded-lg border border-gray-200 bg-white transition-[transform,box-shadow,border-color] duration-150;
+  }
+  .base-card-lift:hover,
+  .base-card-lift:focus-visible {
+    @apply border-gray-300 shadow-[0_1px_3px_rgba(16,24,40,0.08)];
+  }
+  .base-gradient-ring {
+    @apply rounded-2xl p-px transition-[background] duration-200;
+    background: var(--border-color, #e5e7eb);
+  }
+  .base-gradient-ring:focus-within {
+    background: linear-gradient(135deg, #00b0ef, #0058cc);
+  }
+  /* Base's primary button: both ends hold white text at 4.5:1 or more (spec 005 R6). */
+  .base-button {
+    @apply border-transparent text-white shadow-[0_6px_16px_-8px_rgba(0,88,204,0.6)];
+    background-image: linear-gradient(90deg, #2563eb, #0058cc);
+  }
+  .base-button:hover {
+    background-image: linear-gradient(90deg, #0058cc, #004499);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .base-card-lift:hover,
+  .base-card-lift:focus-visible {
+    transform: translateY(-1px);
+  }
+  .base-rise {
+    animation: base-rise 200ms ease-out both;
+  }
+  .base-glow {
+    animation: base-glow 8s ease-in-out infinite alternate;
+  }
+  .base-shimmer {
+    animation: base-shimmer 1.4s ease-in-out infinite;
+  }
+  .base-fade {
+    animation: base-fade 240ms ease-out both;
+  }
+}
+
+@keyframes base-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes base-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes base-glow {
+  from { scale: 1; opacity: 0.55; }
+  to { scale: 1.08; opacity: 0.75; }
+}
+
+@keyframes base-shimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}

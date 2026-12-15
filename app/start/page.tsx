@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { DescriptionBox } from "@/components/landing/description-box";
 import { LoadingScreen } from "@/components/loading-screen";
+import { Glow } from "@/components/glow";
 import { buttonVariants } from "@/components/ui/button";
 import config from "@/lib/iblai/config";
 import { loginReturnUrl } from "@/lib/iblai/auth-utils";
@@ -51,7 +52,8 @@ function Start() {
 
   if (!route || route.kind === "go") return <LoadingScreen />;
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--sidebar-bg,#fafbfc)]">
+    <div className="relative isolate flex min-h-dvh flex-col bg-[var(--sidebar-bg,#fafbfc)]">
+      <Glow />
       <main id="main-content" className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 px-4 py-10">
         {route.kind === "lost" ? (
           <>
@@ -78,7 +80,7 @@ function Start() {
                   <button
                     type="button"
                     onClick={() => go(platform.key)}
-                    className="flex w-full flex-col gap-0.5 px-4 py-3 text-left hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none"
+                    className="flex w-full flex-col gap-0.5 px-4 py-3 text-left hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0058cc] focus-visible:outline-none"
                   >
                     <span className="text-sm font-medium text-gray-900">{platform.platform_name || platform.key}</span>
                     <span className="text-xs text-muted-foreground">{platform.key}</span>

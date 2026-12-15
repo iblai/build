@@ -13,19 +13,20 @@ import {
   sessionCacheKey,
   useAxdToken,
   useCachedSessionId,
-  useChatFileUpload,
+  useSubscriptionConfig,
   useUserTenants,
   useVisitingTenant,
 } from "@iblai/iblai-js/web-utils";
 import config from "@/lib/iblai/config";
 import { redirectToAuthSpa } from "@/lib/iblai/auth-utils";
+import { reportCreditsExhausted } from "@/lib/iblai/credits";
 import { platformPath } from "@/lib/iblai/tenant";
-import { starterFile, starterRefusal } from "@/lib/base/upload";
+
+const ARTIFACT_EVENTS = ["artifact-stream-start", "artifact-stream-end"];
 
 /**
  * The project's chat: the SDK `<Chat>` on the project's own session with Base's agent (R-D3).
- * The SDK sends a file only from its composer, so a project's first request waits there:
- * the description typed in and the starter attached, sent with one Send.
+ * A project's first request waits in the composer, the description typed in, sent with one Send.
  */
 export function ChatPane({
   org,
@@ -35,7 +36,7 @@ export function ChatPane({
   owner,
   firstRequest,
   on402,
-  onFailure,
+  onShowVersion,
 }: {
   org: string;
   me: string;
@@ -46,7 +47,8 @@ export function ChatPane({
   /** The description, until the project's first request goes. */
   firstRequest: string | null;
   on402: () => void;
-  onFailure: (error: unknown) => void;
+  /** The chat's file card opens the version in the preview, never the SDK's canvas. */
+  onShowVersion: () => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -56,7 +58,7 @@ export function ChatPane({
   const axdToken = useAxdToken();
   const { userTenants } = useUserTenants();
   const { visitingTenant } = useVisitingTenant();
-  const { uploadFiles } = useChatFileUpload({ org, userId: me, errorHandler: (message) => onFailure(starterRefusal(message)) });
+  const { mainTenantKey } = useSubscriptionConfig();
   const activeSession = useSelector(selectSessionId);
   const status = useSelector(selectStatus);
   const messages = useSelector(selectActiveChatMessages);
@@ -77,31 +79,49 @@ export function ChatPane({
     if (status === "pending" || status === "streaming" || messages.some((m) => m.role === "user")) return;
     prepared.current = true;
     dispatch(chatInputSliceActions.setTextareaInput(firstRequest));
-    starterFile()
-      .then((file) => uploadFiles([file]))
-      .catch(onFailure);
-  }, [owner, firstRequest, activeSession, sessionId, status, messages, dispatch, uploadFiles, onFailure]);
+  }, [owner, firstRequest, activeSession, sessionId, status, messages, dispatch]);
+
+  // The SDK opens its canvas on these events whatever `features.canvas` says; stop them first.
+  useEffect(() => {
+    const stop = (event: Event) => event.stopImmediatePropagation();
+    for (const name of ARTIFACT_EVENTS) window.addEventListener(name, stop, { capture: true });
+    return () => {
+      for (const name of ARTIFACT_EVENTS) window.removeEventListener(name, stop, { capture: true });
+    };
+  }, []);
 
   const chatConfig: ChatConfig = {
     baseWsUrl: () => config.baseWsUrl(),
     supportEmail: () => config.supportEmail(),
     authUrl: () => config.authUrl(),
-    mainTenantKey: config.mainTenantKey(),
+    // The platform's main organization, never Base's own setting (FR-016).
+    mainTenantKey,
+    // The SDK's canvas would open inside the chat column (BUILD-21).
+    features: { canvas: false },
     navigateToAdminBilling: () => router.push(platformPath("/admin/billing")),
     navigateToExplore: () => router.push(platformPath()),
     navigateToMentor: () => router.push(platformPath()),
     // Base says the credits ran out beside the request and shows how to add them (BUILD-07).
     // The SDK hands a 402 over without ending the turn, so the turn ends here.
-    on402Error: () => {
+    on402Error: (frame) => {
       on402();
       dispatch(chatActions.setStatus("error"));
       dispatch(chatActions.setStreaming(false));
+      // The admin's next step opens at once, as for every other refusal (FR-009).
+      reportCreditsExhausted(frame && typeof frame === "object" ? frame : undefined);
     },
   };
 
   if (!seeded || params.get("session") !== sessionId) return null;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div
+      className="flex min-h-0 flex-1 flex-col px-4 md:pr-0 md:pl-8"
+      onClickCapture={(event) => {
+        if (!(event.target as Element).closest('[data-testid="canvas-open-button"]')) return;
+        event.stopPropagation();
+        onShowVersion();
+      }}
+    >
       <Chat
         key={sessionId}
         isPreviewMode={!owner}

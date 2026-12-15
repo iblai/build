@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hasDraft, saveDraft, takeDraft } from "../lib/base/draft";
+import { hasDraft, keptDraft, saveDraft, takeDraft } from "../lib/base/draft";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -14,6 +14,14 @@ function stubSession() {
 }
 
 describe("a description kept through sign-in", () => {
+  it("can be shown again without being taken", () => {
+    stubSession();
+    expect(keptDraft()).toBe("");
+    saveDraft("a booking page");
+    expect(keptDraft()).toBe("a booking page");
+    expect(hasDraft()).toBe(true);
+  });
+
   it("is read once, then gone", () => {
     const store = stubSession();
     saveDraft("a booking page");

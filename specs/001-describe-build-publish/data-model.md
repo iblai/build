@@ -29,7 +29,7 @@ project that Base shows as such, never hides.
 | `description` | the first request | stored as typed |
 | `shared` | `true` | so every admin of the platform lists it |
 | `mentors` | `[builderAgentId]` | the list keeps only rows that include it |
-| `owner_username`, `created_at`, `updated_at` | platform | the list sorts on `updated_at` |
+| `owner_username`, `created_at`, `updated_at` | platform | the list sorts on `updated_at`, which Base moves when a request starts (an empty `PATCH` by the owner) |
 
 **Detail**: the owner's per-user platform metadata, key `base:project:<id>`.
 
@@ -55,7 +55,7 @@ so an append never rewrites earlier versions (R-D2).
 | `summary` | string | the agent's account, cut to 1,000 characters on a whole character |
 | `files` | string[] | paths from the request's `write_file`/`edit_file` calls |
 | `otherFiles` | boolean | a command changed files it does not name |
-| `artifactId` | integer | the shared archive `/workspace/.base/out/v<unix time>.zip` (≤ 5 MiB; a new path each time, because re-sharing a path replaces its bytes) |
+| `artifactId` | integer | the shared archive `/workspace/.cache/out/app-<UTC time>.zip` (≤ 5 MiB; a new path each time, because re-sharing a path replaces its bytes: BUILD-26); requests before T084 shared `/workspace/.base/out/v<unix time>.zip` or one `app.zip` |
 | `preview` | `{status, deploymentId, error, detail, logTail, readyAt, tookMs}` | see the states below; `error` is the reason (`build`, `push`, `timeout`, `canceled`, `tooLarge`, `missing`, `unreadable`, `refused`), `detail` the platform's own words, `tookMs` the deploy's `ready_at - created_at` |
 
 ## Request

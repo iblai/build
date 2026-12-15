@@ -25,21 +25,30 @@ import {
 } from "@iblai/iblai-js/data-layer";
 import {
   AuthProvider,
+  deleteCookieOnAllDomains,
   handleTenantSwitch as switchTenant,
   isTenantSwitchInProgress,
+  refreshTenantSwitchLock,
   ServiceWorkerProvider,
   SubscriptionConfigProvider,
+  syncAuthToCookies,
   TenantProvider,
+  useTenantSwitchSync,
 } from "@iblai/iblai-js/web-utils";
 import { Toaster } from "sonner";
 import { RadixPointerEventsGuard } from "@/components/radix-pointer-events-guard";
 import { LoadingScreen } from "@/components/loading-screen";
+import { PlatformGate } from "@/components/platform/platform-gate";
 
 import { iblaiStore } from "@/store/iblai-store";
 import { LocalStorageService } from "@/lib/iblai/storage-service";
 import config from "@/lib/iblai/config";
-import { resolveAppTenant, routeTenant } from "@/lib/iblai/tenant";
+import { currentTenantRecord, resolveAppTenant, routeTenant } from "@/lib/iblai/tenant";
 import { redirectToAuthSpa, tokenRefreshUrl } from "@/lib/iblai/auth-utils";
+import { isItemPaywall, reportCreditsExhausted } from "@/lib/iblai/credits";
+import { platformHome } from "@/lib/iblai/platform-switch";
+import { signInIfSessionEnded } from "@/lib/iblai/session-check";
+import { useFollowPlatformSwitchBeforePage } from "@/lib/iblai/use-follow-platform-switch";
 
 const storageService = LocalStorageService.getInstance();
 
@@ -58,8 +67,8 @@ export function IblaiProviders({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   // The SDK's credits flows (the 402 next step, the free-trial gate, the plan
-  // picker's bullets) read this once; an admin who runs out of credits is
-  // sent to the app's Billing page instead of the OS's `?profileTab=billing`.
+  // picker's bullets) read this once; `openBillingTab` is an admin's way to
+  // Billing when billing is off (otherwise CreditExhaustionHandler's picker).
   // `mainTenantKey` stays at the SDK's default, the platform's main
   // organization (`main`): where free-trial users live and the only one that
   // sells plans. It is not this app's organization (NEXT_PUBLIC_MAIN_TENANT_KEY).
@@ -103,13 +112,14 @@ export function IblaiProviders({ children }: { children: ReactNode }) {
             const body = (
               raw.body && typeof raw.body === "object" ? raw.body : raw
             ) as Record<string, unknown>;
-            if ("has_access" in body || "item_type" in body || "pricing" in body) return;
-            document.dispatchEvent(
-              new CustomEvent("creditsexhausted", {
-                detail: { type: "credits.exhausted", ...body },
-              }),
-            );
+            if (!isItemPaywall(body)) reportCreditsExhausted(body);
           },
+          // A dead session gets 403 on most reads, not 401 (iblai-platform#3111):
+          // check once and, if it is dead, refresh as below.
+          403: () =>
+            void signInIfSessionEnded(config.dmUrl(), () => {
+              window.location.href = tokenRefreshUrl();
+            }),
         },
         undefined,
         // An expired session goes back through the Auth SPA, as in iblai/os,
@@ -135,6 +145,16 @@ export function IblaiProviders({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  // Landing from a switch: clear the switching cookie and extend the shared
+  // lock, so a stale tab can't switch the session back (FR-006), as the CRM does.
+  useEffect(() => {
+    deleteCookieOnAllDomains("ibl_tenant_switching", window.location.hostname);
+    refreshTenantSwitchLock();
+  }, []);
+  useTenantSwitchSync();
+  // A switch that finishes before this tab's page is up is followed all the same (SWITCH-14).
+  useFollowPlatformSwitchBeforePage(routeTenant(pathname ?? ""), platformHome);
+
   const username = useMemo(() => {
     if (typeof window === "undefined") return "";
     try {
@@ -150,6 +170,7 @@ export function IblaiProviders({ children }: { children: ReactNode }) {
   const isSsoRoute = pathname?.startsWith("/sso-login") ?? false;
   // The public landing page needs no platform.
   const isLanding = pathname === "/";
+  const skipTenant = isSsoRoute || isLanding;
 
   const LOADING = <LoadingScreen />;
 
@@ -173,53 +194,67 @@ export function IblaiProviders({ children }: { children: ReactNode }) {
         enableStorageSync
         fallback={LOADING}
       >
-        <TenantProvider
-          skip={isSsoRoute || isLanding}
-          currentTenant={tenantKey}
-          requestedTenant={routeTenant(pathname ?? "")}
-          saveCurrentTenant={(t: any) => {
-            const key = typeof t === "string" ? t : t?.key ?? String(t);
-            localStorage.setItem("current_tenant", key);
-            localStorage.setItem("tenant", key);
-          }}
-          saveUserTenants={(t: unknown) =>
-            localStorage.setItem("tenants", JSON.stringify(t))
-          }
-          // TenantProvider re-authenticates against the requested tenant and
-          // hands back a fresh, tenant-scoped token pair. Without persisting it
-          // the next membership check still runs on the pre-switch tokens, so
-          // the provider loops on
-          //   "User still does not belong to tenant after re-auth"
-          // and the app never leaves its loading state. iblai/os wires these up
-          // (providers/index.tsx -> saveUserTokens).
-          saveUserTokens={(tokens: TokenResponse) => {
-            if (tokens?.axd_token) {
-              localStorage.setItem("axd_token", tokens.axd_token.token);
-              localStorage.setItem("axd_token_expires", tokens.axd_token.expires);
-            }
-            if (tokens?.dm_token) {
-              localStorage.setItem("dm_token", tokens.dm_token.token);
-              localStorage.setItem("dm_token_expires", tokens.dm_token.expires);
-            }
-          }}
-          saveTenant={(t: string) => localStorage.setItem("tenant", t)}
-          onAuthFailure={(reason: string) =>
-            console.error("[TenantProvider] Auth failure:", reason)
-          }
-          // The SDK's own switch: it locks, clears storage and signs in to `tenant`.
-          handleTenantSwitch={(tenant: string, saveRedirect: boolean) =>
-            switchTenant(tenant, { authUrl: config.authUrl(), saveRedirect })
-          }
-          // A URL still naming another platform: back to the chooser, unless a switch is mid-way.
-          onTenantMismatch={() => {
-            if (!isTenantSwitchInProgress()) window.location.href = "/start";
-          }}
-          redirectToAuthSpa={redirectToAuthSpa}
-          username={username}
-          fallback={LOADING}
-        >
-          {children}
-        </TenantProvider>
+        {/* `main`, a platform the builder isn't on, or a list that didn't load: no SDK provider (PROJ-10, PROJ-11, SESSION-04). */}
+        <PlatformGate platform={routeTenant(pathname ?? "")} username={username}>
+          {(giveUp) => (
+            <TenantProvider
+              // Skipped, the SDK's provider returns before its hooks: a fresh one on each change keeps them in order.
+              key={skipTenant ? "skipped" : "tenant"}
+              skip={skipTenant}
+              currentTenant={tenantKey}
+              requestedTenant={routeTenant(pathname ?? "")}
+              saveCurrentTenant={(t: any) => {
+                const key = typeof t === "string" ? t : t?.key ?? String(t);
+                // The SDK's record (`useIsAdmin`, the credits flows), and its cookie mirror in the same
+                // shape, or the 2 s cookie sync sends the tab to sign in again.
+                localStorage.setItem("current_tenant", currentTenantRecord(t));
+                localStorage.setItem("tenant", key);
+                void syncAuthToCookies(storageService);
+              }}
+              saveUserTenants={(t: unknown) =>
+                localStorage.setItem("tenants", JSON.stringify(t))
+              }
+              // TenantProvider re-authenticates against the requested tenant and
+              // hands back a fresh, tenant-scoped token pair. Without persisting it
+              // the next membership check still runs on the pre-switch tokens, so
+              // the provider loops on
+              //   "User still does not belong to tenant after re-auth"
+              // and the app never leaves its loading state. iblai/os wires these up
+              // (providers/index.tsx -> saveUserTokens).
+              saveUserTokens={(tokens: TokenResponse) => {
+                if (tokens?.axd_token) {
+                  localStorage.setItem("axd_token", tokens.axd_token.token);
+                  localStorage.setItem("axd_token_expires", tokens.axd_token.expires);
+                }
+                if (tokens?.dm_token) {
+                  localStorage.setItem("dm_token", tokens.dm_token.token);
+                  localStorage.setItem("dm_token_expires", tokens.dm_token.expires);
+                }
+              }}
+              saveTenant={(t: string) => localStorage.setItem("tenant", t)}
+              onAuthFailure={(reason: string) => {
+                console.error("[TenantProvider] Auth failure:", reason);
+                giveUp?.();
+              }}
+              // The SDK's own switch: it locks, clears storage and signs in to `tenant`.
+              handleTenantSwitch={(tenant: string, saveRedirect: boolean) =>
+                switchTenant(tenant, { authUrl: config.authUrl(), saveRedirect })
+              }
+              // A URL still naming another platform: back to the chooser, unless a switch is mid-way.
+              onTenantMismatch={() => {
+                if (!isTenantSwitchInProgress()) window.location.href = "/start";
+              }}
+              // Its sign-out after a failed join: named by the gate instead (FR-021).
+              redirectToAuthSpa={(to?: string, key?: string, logout?: boolean) =>
+                logout && giveUp ? giveUp() : void redirectToAuthSpa(to, key, logout)
+              }
+              username={username}
+              fallback={LOADING}
+            >
+              {children}
+            </TenantProvider>
+          )}
+        </PlatformGate>
       </AuthProvider>
       </ServiceWorkerProvider>
       </SubscriptionConfigProvider>

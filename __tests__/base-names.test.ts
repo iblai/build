@@ -34,6 +34,10 @@ describe("names Base derives", () => {
     const long = slugFrom("a".repeat(30) + " " + "b".repeat(40));
     expect(long.length).toBeLessThanOrEqual(55);
     expect(SLUG.test(long)).toBe(true);
+    // Cut at a whole word, and a single word too long for one is cut where it must be.
+    expect(long).toBe("a".repeat(30));
+    expect(slugFrom("E2E QA Q1 tip calculator: one page where you enter the bill,…")).toBe("e2e-qa-q1-tip-calculator-one-page-where-you-enter-the");
+    expect(slugFrom("x".repeat(70))).toBe("x".repeat(55));
     expect(`${long}-preview`).toMatch(/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/);
   });
 

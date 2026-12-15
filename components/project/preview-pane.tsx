@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/busy";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ExternalLink, History, LogIn } from "lucide-react";
@@ -26,6 +27,7 @@ export function PreviewPane({
   owner,
   onFix,
   onRetry,
+  stalled = null,
   publish,
   readPages,
 }: {
@@ -36,6 +38,8 @@ export function PreviewPane({
   owner: boolean;
   onFix: (version: Version) => void;
   onRetry: (version: Version) => void;
+  /** A version whose preparation a passing platform failure stopped, in Base's words (PREV-06). */
+  stalled?: { n: number; text: string } | null;
   /** Publishing's controls, last in the toolbar (US2). */
   publish?: ReactNode;
   /** A version's pages, read from its archive by its id (PREV-02). */
@@ -43,6 +47,7 @@ export function PreviewPane({
 }) {
   const t = useTranslations("Preview");
   const list = useTranslations("Versions");
+  const errors = useTranslations("Errors");
   const ready = versions.find((v) => v.n === latestReadyVersion) ?? null;
   const newest = versions.at(-1) ?? null;
   const newer = newest && newest.n !== ready?.n ? newest : null;
@@ -55,6 +60,7 @@ export function PreviewPane({
   }, [latestReadyVersion, t]);
 
   const failure = newer?.preview.status === "failed" ? newer : null;
+  const stall = stalled ? (versions.find((v) => v.n === stalled.n && v.preview.status === "preparing") ?? null) : null;
 
   // How the builder looks at the ready version: width, page, reloads, and whether it asked to sign in.
   const [width, setWidth] = useState<Width>("desktop");
@@ -93,9 +99,9 @@ export function PreviewPane({
   useEffect(() => setSignIn(false), [ready?.n, path, reloads]);
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[var(--sidebar-bg,#fafbfc)]">
-      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--border-color,#e5e7eb)] bg-white px-4 py-2 text-sm">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--border-color,#e5e7eb)] bg-white/75 px-4 py-2 text-sm backdrop-blur-md md:pr-8">
         {ready ? <span className="font-medium text-gray-900">{t("version", { n: ready.n })}</span> : null}
-        {newer?.preview.status === "preparing" ? <span className="text-gray-500">{t("preparing", { n: newer.n })}</span> : null}
+        {newer?.preview.status === "preparing" && newer.n !== stall?.n ? <Busy label={t("preparing", { n: newer.n })} /> : null}
         {preview && ready ? (
           <span className="flex min-w-0 items-center gap-1.5 text-gray-500">
             <a href={preview.siteUrl} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 text-[#0058cc] hover:underline">
@@ -122,12 +128,23 @@ export function PreviewPane({
         ) : null}
         {publish}
       </div>
+      {stall ? (
+        <div role="alert" className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--border-color,#e5e7eb)] bg-white px-4 py-3 text-sm text-gray-700 md:pr-8">
+          <span>{t("stalled", { n: stall.n, reason: stalled!.text })}</span>
+          {owner ? (
+            <Button variant="outline" size="sm" className="ml-auto" onClick={() => onRetry(stall)}>
+              {t("retry")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       {failure ? (
-        <div role="alert" className="flex shrink-0 flex-col gap-2 border-b border-[var(--border-color,#e5e7eb)] bg-white px-4 py-3 text-sm text-gray-700">
+        <div role="alert" className="flex shrink-0 flex-col gap-2 border-b border-[var(--border-color,#e5e7eb)] bg-white px-4 py-3 text-sm text-gray-700 md:pr-8">
           <div className="flex flex-wrap items-center gap-3">
             <span>
               {t("failed", { n: failure.n, reason: t(`reasons.${failure.preview.error ?? "build"}`) })}
-              {failure.preview.detail ? ` ${failure.preview.detail}` : null}
+              {/* A refusal without hosting's words carries Base's name for it, never shown bare (PREV-06). */}
+              {failure.preview.detail ? ` ${errors.has(failure.preview.detail) ? errors(failure.preview.detail) : failure.preview.detail}` : null}
             </span>
             {owner ? (
               <Button variant="outline" size="sm" className="ml-auto" onClick={() => (AGENT_FIXES.has(failure.preview.error ?? "build") ? onFix(failure) : onRetry(failure))}>
@@ -143,7 +160,7 @@ export function PreviewPane({
           ) : null}
         </div>
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col p-3">
+      <div className="flex min-h-0 flex-1 flex-col px-4 py-3 md:pr-8">
         {ready && preview ? (
           <>
             <PreviewToolbar
@@ -163,7 +180,7 @@ export function PreviewPane({
                 style={{ width: WIDTHS[width] ?? "100%" }}
               >
               {signIn ? (
-                <div className="flex size-full flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-[var(--border-color,#e5e7eb)] bg-white p-6 text-center text-sm text-gray-700">
+                <div className="base-card flex size-full flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-gray-700">
                   <p>{t("signIn")}</p>
                   <a href={href} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
                     <LogIn aria-hidden />
@@ -178,7 +195,7 @@ export function PreviewPane({
                 src={href}
                 title={t("frame", { name })}
                 hidden={signIn}
-                className="size-full flex-1 rounded-lg border border-[var(--border-color,#e5e7eb)] bg-white"
+                className="base-card size-full flex-1 shadow-[0_12px_40px_-16px_rgba(0,88,204,0.3)]"
               />
               </div>
             </div>

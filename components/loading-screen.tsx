@@ -27,13 +27,14 @@ export function LoadingScreen({
       aria-live="polite"
       aria-label={message ?? "Loading"}
       className={cn(
-        "flex flex-col items-center justify-center gap-4 bg-white",
-        overlay ? "fixed inset-0 z-[9999]" : "min-h-screen w-full",
+        "flex flex-col items-center justify-center gap-4",
+        overlay ? "fixed inset-0 z-[9999] bg-white" : "min-h-screen w-full",
         className,
       )}
     >
-      <Loader2 className="h-8 w-8 animate-spin text-[#2563EB]" />
-      {message && <p className="text-sm text-muted-foreground">{message}</p>}
+      <Loader2 aria-hidden className="h-8 w-8 motion-safe:animate-spin text-[#2563EB]" />
+      {/* Waits show motion, never words (spec 003 LOOK-01). */}
+      {message && <p className="sr-only">{message}</p>}
     </output>
   );
 }

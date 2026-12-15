@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { NotificationDisplay } from "@iblai/iblai-js/web-containers";
@@ -41,9 +42,7 @@ export default function NotificationsPage() {
 
   if (!ready || !tenantKey) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <p className="text-sm text-gray-400">Loading notifications...</p>
-      </div>
+      <LoadingScreen className="min-h-0 flex-1" />
     );
   }
 

@@ -1,12 +1,15 @@
 'use client';
 
 import { UserProfileDropdown } from '@iblai/iblai-js/web-containers/next';
+import { openOrganizationChooser } from '@/lib/iblai/platform-switch';
 
 interface UserProfileButtonProps {
   username?: string;
   email: string;
   mainPlatformKey: string;
   isAdmin: boolean;
+  /** An admin in Admin mode: the only one shown the platform row. */
+  liveAdmin: boolean;
   tenantKey: string;
   currentTenant?: any;
   userTenants?: any[];
@@ -21,6 +24,7 @@ export function UserProfileButton({
   email,
   mainPlatformKey,
   isAdmin,
+  liveAdmin,
   tenantKey,
   currentTenant,
   userTenants = [],
@@ -41,9 +45,10 @@ export function UserProfileButton({
       userTenants={userTenants}
       showProfileTab={true}
       showAccountTab={false}
-      showTenantSwitcher={isAdmin}
+      showTenantSwitcher={liveAdmin}
       // Multi-org: opens the sign-in app's chooser to move to another platform.
       showOrganizationsLink={true}
+      onOrganizationsClick={() => openOrganizationChooser(tenantKey)}
       showHelpLink={false}
       showLogoutButton={true}
       showLearnerModeSwitch={false}

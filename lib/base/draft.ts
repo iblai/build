@@ -10,6 +10,9 @@ export const saveDraft = (text: string) => sessionStorage.setItem(KEY, text);
 /** Whether a description is kept, without taking it. */
 export const hasDraft = () => sessionStorage.getItem(KEY) !== null;
 
+/** The kept description, left in place, or "". */
+export const keptDraft = () => sessionStorage.getItem(KEY) ?? "";
+
 /** The kept description, removed as it is read: it starts one project at most. */
 export function takeDraft(): string | null {
   const text = sessionStorage.getItem(KEY);

@@ -1,7 +1,7 @@
 import { test, expect, appHost as root, platformKey, settleAuth } from './helpers';
 import type { Page } from '@playwright/test';
 import { submitLogin } from '../login';
-import { BUILD_MS, asUser, composer, description, starterChip, startProject } from './build-helpers';
+import { BUILD_MS, asUser, composer, description, projectUrl, seedVersions, showsVersion, readyToSend, startProject, version } from './build-helpers';
 
 /**
  * Publish journey — a ready version goes live at an address the builder chooses, a later version
@@ -46,7 +46,7 @@ test.describe('publish journey', () => {
     // A project with one ready version.
     id = await startProject(page, description('a page that says hello'));
     name = (await page.getByRole('heading', { level: 1 }).and(page.locator(':not([data-testid="welcome-heading"])')).textContent())!.trim();
-    await expect(starterChip(page)).toHaveAttribute('data-status', 'success', { timeout: 60_000 });
+    await readyToSend(page);
     await composer(page).press('Enter');
     await expect(pane().getByText('Version 1', { exact: true })).toBeVisible({ timeout: BUILD_MS });
   });
@@ -103,6 +103,11 @@ test.describe('publish journey', () => {
     await expect(dialog().getByText(/^Publishing version 1\./)).toBeVisible();
     await expect(dialog().getByRole('button', { name: 'Publish', exact: true })).toBeDisabled();
     await expect.poll(() => deploys.length).toBe(1);
+  });
+
+  test('PUB-10 · once a first publish is live, the dialog says only that, never that a version replaces itself', async () => {
+    await expect(dialog().getByText('Version 1 is live.')).toBeVisible({ timeout: BUILD_MS });
+    await expect(dialog()).not.toContainText('replaces');
   });
 
   test('PUB-04 · a free address goes live with its address as a link, and the app opens there and signs in', async ({ browser }) => {
@@ -194,5 +199,22 @@ test.describe('publish journey', () => {
     await pane().getByRole('button', { name: 'Publish', exact: true }).click();
     await expect(dialog().getByLabel('Address')).toBeVisible();
     await dialog().getByRole('button', { name: 'Cancel' }).click();
+  });
+});
+
+test.describe('publish journey: a long name', () => {
+  test('PUB-11 · a name longer than a suggested address holds is cut at a whole word', async ({ page }) => {
+    test.setTimeout(5 * 60_000);
+    const id = await startProject(page, description('a booking page for a small yoga studio, with its classes, prices, teachers and a sign-up form'));
+    await seedVersions(page, id, [version(1, { status: 'ready' })], 1);
+    await page.goto(projectUrl(id));
+    await showsVersion(page, 1);
+    const name = (await page.locator('#main-content h1').first().textContent())!.trim();
+    const words = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    await page.getByRole('region', { name: 'Preview' }).getByRole('button', { name: 'Publish', exact: true }).click();
+    const suggested = await page.getByRole('dialog', { name: /^Publish / }).getByLabel('Address').inputValue();
+    expect(suggested.length).toBeGreaterThan(0);
+    expect(words.length, 'the suggestion had to shorten the name').toBeGreaterThan(suggested.length);
+    expect(`${words}-`.startsWith(`${suggested}-`), `${suggested} ends at a whole word of ${words}`).toBe(true);
   });
 });

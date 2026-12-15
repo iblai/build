@@ -126,7 +126,8 @@ const config = {
   // What the browser tab and the setup screen call the app. Two or three
   // Title Case words ("Acme Support"), never a slug.
   appName: () => getEnv("NEXT_PUBLIC_APP_NAME", ""),
-  supportEmail: () => getEnv("NEXT_PUBLIC_SUPPORT_EMAIL", "support@ibl.ai"),
+  // Empty counts as unset: `.env.example` ships it empty (CRED-18).
+  supportEmail: () => getEnv("NEXT_PUBLIC_SUPPORT_EMAIL") || "support@ibl.ai",
   // Where a $0 checkout returns the user: this page's origin unless set. An
   // ibl.ai official app sets its hosted origin (https://<app>.iblai.me).
   appUrl: () =>

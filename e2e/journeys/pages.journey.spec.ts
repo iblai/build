@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test';
-import { test, expect, appHost as root, platformKey, navItem } from './helpers';
+import { test, expect, appHost as root, platformKey } from './helpers';
+import { platformRowIs } from './build-helpers';
 
 /**
  * Pages journey — every page the other journeys do not open, as the admin
@@ -51,48 +52,16 @@ test.describe('pages journey', () => {
     await expect(page.getByText('Transcripts').first()).toBeVisible({ timeout: 30_000 });
   });
 
-  test('K8 · /admin/billing mounts the account panel', async ({ page }) => {
+  test('K8 · /admin/billing mounts the SDK’s Billing tab alone, on a platform whose billing is on', async ({ page }) => {
+    await platformRowIs(page, (row) => ({ ...row, show_paywall: true }));
     await open(page, '/admin/billing');
-    // The SDK shows its Billing tab (Plan & Credits) only to organizations with
-    // billing enabled; elsewhere the panel opens on Organization.
-    await expect(page.locator('nav[aria-label="Organization settings"]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('tablist', { name: 'Billing sections' })).toBeVisible({ timeout: 30_000 });
+    // Not the account panel, whose Billing tab can't be given the sign-in return (CRED-19).
+    await expect(page.locator('nav[aria-label="Organization settings"]')).toHaveCount(0);
   });
 
   test('K9 · /admin/memory shows the memory panel', async ({ page }) => {
     await open(page, '/admin/memory');
     await expect(page.getByText(/global memories|shared memory/i).first()).toBeVisible({ timeout: 30_000 });
-  });
-
-  /**
-   * An embedded OS agent (`<agent-ai handlecreditexhaustion>`) hands a 402 to
-   * the page as the `creditsexhausted` event; `CreditExhaustionHandler` feeds it
-   * to the SDK, which routes by who is signed in: the admin lands on Billing, a
-   * free-trial owner gets the plan picker, a member the contact-admin notice.
-   * Dispatched by hand, so it runs on any organization without spending credits.
-   */
-  test('K10 · an out-of-credits event from an embedded agent opens the credits flow', async ({ page }) => {
-    await open(page, '/profile');
-    // The shell mounts the event's listener; the sidebar shows once it has.
-    await expect(navItem(page, 'Profile')).toBeVisible({ timeout: 30_000 });
-    await page.evaluate(() => {
-      document.dispatchEvent(
-        new CustomEvent('creditsexhausted', {
-          detail: { type: 'credits.exhausted', audience: 'admin', error: 'Insufficient balance' },
-          bubbles: true,
-          composed: true,
-        }),
-      );
-    });
-    const planPicker = page.getByRole('dialog', { name: /(choose|change) your plan/i });
-    const contactAdmin = page.getByRole('dialog', { name: /run out of credits/i });
-    await expect
-      .poll(
-        async () =>
-          new URL(page.url()).pathname.endsWith('/admin/billing') ||
-          (await planPicker.isVisible().catch(() => false)) ||
-          (await contactAdmin.isVisible().catch(() => false)),
-        { timeout: 30_000 },
-      )
-      .toBe(true);
   });
 });

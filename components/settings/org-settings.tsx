@@ -1,5 +1,6 @@
 "use client";
 
+import { ButtonBusy } from "@/components/busy";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -64,9 +65,9 @@ export function OrgSettingsForm() {
             <button
               type="submit"
               disabled={isLoading || isSaving}
-              className="ibl-button-primary rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
+              className="base-button inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 [&_svg]:size-4"
             >
-              {isSaving ? "Saving…" : "Save"}
+              <ButtonBusy busy={isSaving} label="Save" busyLabel="Saving" />
             </button>
           </div>
         </form>

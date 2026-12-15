@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Users } from "lucide-react";
 import { InviteUserDialog, InvitedUsersDialog } from "@iblai/iblai-js/web-containers";
 import { AccountPanel } from "@/components/admin/account-panel";
 import { PageHeader } from "@/components/page-header";
@@ -15,11 +17,14 @@ export default function AdminUsersPage() {
   const [showInvite, setShowInvite] = useState(false);
   const [showPending, setShowPending] = useState(false);
   const tenant = resolveAppTenant();
+  const t = useTranslations("Pages");
 
   return (
     <>
       <PageHeader
+        icon={<Users />}
         title="Users"
+        description={t("users.description")}
         actions={
           <>
             <button

@@ -53,6 +53,10 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
+  // Settings opens on its first section, the one the sidebar marks (spec 005).
+  async redirects() {
+    return [{ source: "/platform/:tenantKey/settings", destination: "/platform/:tenantKey/settings/platform", permanent: false }];
+  },
   turbopack: {},
   webpack: (config) => {
     config.resolve = config.resolve || {};

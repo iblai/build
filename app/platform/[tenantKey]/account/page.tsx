@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/loading-screen";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Account } from "@iblai/iblai-js/web-containers/next";
@@ -47,9 +48,7 @@ export default function AccountPage() {
 
   if (!ready || !tenantKey) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <p className="text-sm text-gray-400">Loading account settings...</p>
-      </div>
+      <LoadingScreen className="min-h-0 flex-1" />
     );
   }
 

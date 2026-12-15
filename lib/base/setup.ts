@@ -1,7 +1,7 @@
 /**
- * Base on a platform (research.md R-B0, R-B1; FR-010; BUILD-05): its agent, the agent's settings
- * and private skill, and a check that the agent's machine runs a command, recorded under
- * `apps.base` in organization metadata (data-model.md PlatformSetup).
+ * Base on a platform (spec 001 research.md R-B0, R-B1; spec 007 research.md R5): its agent, the
+ * agent's settings and private skill, and a check that the agent's machine fetches ibl.ai's base
+ * skills, recorded under `apps.base` in organization metadata (data-model.md PlatformSetup).
  */
 import config from "../iblai/config";
 import { dmFetch, fieldError } from "./dm";
@@ -20,6 +20,14 @@ export class MachineUnavailable extends Error {
   }
 }
 
+/** The machine ran, but could not fetch ibl.ai's base skills (spec 007 SEED-08). */
+export class SkillsUnreachable extends Error {
+  constructor() {
+    super("the agent's machine did not fetch ibl.ai's skills");
+    this.name = "SkillsUnreachable";
+  }
+}
+
 const enc = encodeURIComponent;
 
 /** The private skill's slug, which is also its name to the agent. */
@@ -27,9 +35,12 @@ export const skillSlug = (agentId: string) => `base-builder-${agentId.slice(0, 8
 
 /** Every setting of Base's agent, sent as one partial update: creating an agent drops these. */
 export const agentSettings = (org: string, agentId: string) => ({
+  // The name the SDK chat shows; agents set up before as "base-builder" take it on their next setup.
+  mentor_name: "Base",
   system_prompt: systemPrompt(org, skillSlug(agentId)),
   enable_virtual_machine: true,
-  virtual_machine_egress: "none",
+  // GitHub only waits on ibl.ai allowing host lists (spec 007 research.md R2).
+  virtual_machine_egress: "public",
   // Otherwise <Chat> hides the agent's tool calls.
   show_reasoning: true,
   disable_chathistory: false,
@@ -47,11 +58,15 @@ export async function builderVersion(org: string, agentId: string): Promise<stri
   return Array.from(digest.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** True when a turn's frames hold the check's command result. */
-export const ranCommand = (frames: Frame[], nonce: string) =>
-  frames.some(
-    (f) => f.type === "tool_call.end" && f.value?.name === "execute" && String(f.value.result ?? "").includes(`base-machine-${nonce}`),
-  );
+/** The check's own output: skills fetched, a command that fetched none (or was refused), or no command at all. */
+export function checkResult(frames: Frame[], nonce: string): "ok" | "skills" | "none" {
+  const results = frames
+    .filter((f) => f.type === "tool_call.end" && f.value?.name === "execute")
+    .map((f) => String(f.value?.result ?? ""));
+  if (!results.length) return "none";
+  const count = results.map((r) => new RegExp(`base-machine-${nonce} skills=(\\d+)`).exec(r)?.[1]).find(Boolean);
+  return Number(count) > 0 ? "ok" : "skills";
+}
 
 async function checkMachine(org: string, admin: string, agentId: string) {
   const nonce = crypto.randomUUID().slice(0, 8);
@@ -66,8 +81,10 @@ async function checkMachine(org: string, admin: string, agentId: string) {
     },
     timeoutMs: 5 * 60 * 1000,
   });
-  // A machine the platform refused still ends the turn, and tells only the model: a real result is the proof.
-  if (!ranCommand(frames, nonce)) throw new MachineUnavailable();
+  // A refused machine still ends the turn, and tells only the model: the command's own output is the proof.
+  const result = checkResult(frames, nonce);
+  if (result === "none") throw new MachineUnavailable();
+  if (result === "skills") throw new SkillsUnreachable();
 }
 
 /**
@@ -96,7 +113,7 @@ export async function ensureBase({
     const agent = await dmFetch<{ unique_id: string }>(`${users}/mentor-with-settings/`, {
       json: {
         template_name: "ai-mentor",
-        new_mentor_name: "base-builder",
+        new_mentor_name: "Base",
         display_name: "Base",
         description: "Builds the apps this platform's admins describe in Base.",
       },
@@ -119,12 +136,9 @@ export async function ensureBase({
     if (!skill) throw error;
     await dmFetch(`${skills}${skill.id}/`, { method: "PATCH", json: text });
   }
-  let machineCheckedAt = setup.machineCheckedAt;
-  if (!machineCheckedAt) {
-    onStep?.("machine");
-    await checkMachine(org, admin, agentId);
-    machineCheckedAt = new Date().toISOString();
-  }
-  await save({ builderAgentId: agentId, machineCheckedAt, builderVersion: await builderVersion(org, agentId) });
+  // New instructions may need a new network: every version change checks the machine again.
+  onStep?.("machine");
+  await checkMachine(org, admin, agentId);
+  await save({ builderAgentId: agentId, machineCheckedAt: new Date().toISOString(), builderVersion: await builderVersion(org, agentId) });
   return agentId;
 }

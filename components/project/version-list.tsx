@@ -9,7 +9,7 @@ export function VersionList({ versions }: { versions: Version[] }) {
   return (
     <ol className="flex flex-col gap-3 overflow-y-auto px-4 pb-4">
       {[...versions].reverse().map((v) => (
-        <li key={v.n} className="rounded-lg border border-[var(--border-color,#e5e7eb)] bg-white p-3">
+        <li key={v.n} className="base-card base-rise p-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium text-gray-900">{t("item", { n: v.n })}</h3>
             <span className="text-xs text-gray-500">{t(v.preview.status)}</span>

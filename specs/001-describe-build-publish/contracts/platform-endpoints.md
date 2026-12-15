@@ -21,8 +21,8 @@ signed-in admin's session through the SDK where it has a hook. Hosts come from t
 | Deploy (preview or publish) | `POST …/orgs/{org}/users/{owner}/providers/vercel/hosting/deployment/` multipart: `file`, `project`, `framework=nextjs`, `subdomain` (first deploy) | — | 400 by field; 409 address in use; 409 `push_state` (one in flight); 402; 503 (no shared zone); a 202 with no `site_url` | BUILD-02, PUB-01…08 |
 | Deploy status | `GET …/deployment/{pk}/` every 3–5 s | — | `push_state: failed` (`push_error`); `ready_state: ERROR` (`error_message`, `build_log_tail`) | BUILD-09, PUB-08 |
 | Take down | `DELETE …/deployment/{pk}/` | — | 403, 404 | PUB-06 |
-| Project index | `POST …/orgs/{org}/users/{me}/projects/`; `GET …/orgs/{org}/projects/?shared=true&ordering=-updated_at&limit&offset` (`sort` is ignored) | `useGetAdminProjectsQuery` | 400 (a duplicate name), 403 | PROJ-01…09 |
-| Project and version detail | `GET`/`PATCH {dm}/api/core/users/platform-metadata/?platform_key={org}` (`&username=<owner>` for another admin); PATCH merges top-level keys | — | 403 | PROJ-01, PROJ-08, BUILD-02 |
+| Project index | `POST …/orgs/{org}/users/{me}/projects/`; `GET …/orgs/{org}/projects/?shared=true&ordering=-updated_at&limit&offset` (`sort` is ignored); after a duplicate name, the owner's names from `GET …/orgs/{org}/users/{me}/projects/?search=<name>&limit=100&offset`, every page; at each request, `PATCH …/orgs/{org}/users/{me}/projects/{id}/` with `{}`, which stamps `updated_at` | `useGetAdminProjectsQuery` | 400 (a duplicate name three times running), 403 | PROJ-01…09, PROJ-15, SEED-05 |
+| Project and version detail | `GET`/`PATCH {dm}/api/core/users/platform-metadata/?platform_key={org}` (`&username=<owner>` for another admin); PATCH merges top-level keys | — | 403; any refusal of one owner's read marks only that owner's rows | PROJ-01, PROJ-08, PROJ-16, BUILD-02 |
 | Credit balance | `GET {dm}/api/billing/account/` (`available_credits`) | `CreditBalance` | — | BUILD-04, SC-005 |
 | Adding credits | the SDK's add-credits flow (`AddCreditsModal`; `<Chat>`'s default 402 handling sends an admin to Billing) | `CreditBalance`, `<Chat>` | — | BUILD-07 |
 | A platform of one's own | `GET {dm}/api/service/stripe/checkout/redirect/credits-free-plan/?redirect_url=…&cancel_url=…` (public) | — | — | START-04 |
@@ -31,5 +31,5 @@ Rules that hold for every row:
 
 - A refusal is shown where the builder acted, in Base's words, with the next step; Base never
   reports a success the platform has not confirmed (FR-027).
-- A write by the owner is read back before Base shows it as done (R-D4).
+- A write by the owner is read back before Base shows it as done, and again 3 s later (R-D4).
 - Nothing here needs a platform API token; `IBLAI_API_KEY` is never read by Base.

@@ -28,7 +28,7 @@ describe("history", () => {
       { name: "share_files", input: { paths: ["/workspace/.base/out/v1.zip"] }, result: expect.stringContaining("artifact 3741") },
       { name: "execute", input: { command: "ls" }, result: '[{"text":"listed"}]' },
     ]);
-    expect(readTurn(calls)).toEqual({ files: ["app/page.tsx"], otherFiles: false, archive: { artifactId: 3741 } });
+    expect(readTurn(calls)).toEqual({ files: ["app/page.tsx"], otherFiles: false, archive: { artifactId: 3741 }, fetchFailed: false, machineDown: false });
   });
 
   it("leaves a call whose result never came without one", () => {

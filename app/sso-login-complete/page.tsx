@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { SsoLogin } from "@iblai/iblai-js/web-containers/next";
 
-import { safeRedirectPath } from "@/lib/iblai/auth-utils";
+import { switchLanding, takeSwitchMark } from "@/lib/iblai/platform-switch";
 
 /**
  * SSO Login Complete page.
@@ -33,7 +33,8 @@ export default function SsoLoginCompletePage() {
         onLoginSuccess={(data: Record<string, string>) => {
           if (data.tenant) localStorage.setItem("app_tenant", data.tenant);
         }}
-        resolveRedirectPath={safeRedirectPath}
+        // A switch this tab started lands on the chosen platform's Home (SWITCH-02).
+        resolveRedirectPath={(path, data) => switchLanding(path, data, takeSwitchMark())}
       />
     </Suspense>
   );

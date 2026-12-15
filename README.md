@@ -22,7 +22,7 @@ Describe an app. An ibl.ai agent builds it on your own ibl.ai platform, you try 
 ```bash
 cp .env.example .env.local      # NEXT_PUBLIC_MAIN_TENANT_KEY=main; no API key
 pnpm install --ignore-scripts
-pnpm dev                        # packs starter/ into public/base-starter.zip first
+pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) and describe an app. Starting asks you to sign
@@ -52,7 +52,6 @@ app/
 components/
   landing/, projects/, project/    the box, the list, the chat, preview and publishing
 lib/base/                          Base's platform work (setup, projects, versions, hosting, publish…)
-starter/                           the app Base's agent builds on, session-only
 specs/001-describe-build-publish/  the feature's spec, plan, research and tasks
 e2e/                               Playwright journeys and the coverage ledger
 ```

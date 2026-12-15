@@ -7,11 +7,21 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const load = async () => await import("../lib/base/dm");
 
+/** The `creditsexhausted` events the page's handler took, since the last `stub`. */
+let handed: CustomEvent[] = [];
+
 function stub(token: string | null, response: () => Promise<Response>) {
   const store: Record<string, string> = token ? { dm_token: token } : {};
   const ls = { getItem: (k: string) => store[k] ?? null };
   vi.stubGlobal("localStorage", ls);
   vi.stubGlobal("window", { localStorage: ls, location: { pathname: "/" } });
+  handed = [];
+  const page = new EventTarget();
+  page.addEventListener("creditsexhausted", (event) => {
+    event.preventDefault();
+    handed.push(event as CustomEvent);
+  });
+  vi.stubGlobal("document", page);
   const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(response);
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -76,7 +86,38 @@ describe("dmFetch", () => {
     stub("tok", () => json(status, { detail: "x" }));
     const { dmFetch } = await load();
     await expect(dmFetch("/x/")).rejects.toMatchObject({ status, kind, body: { detail: "x" } });
+    // Only a credits refusal goes to the page's handler (FR-010).
+    expect(handed).toHaveLength(status === 402 ? 1 : 0);
   });
+
+  it("hands a credits refusal's body to the page's handler, and still throws it", async () => {
+    stub("tok", () => json(402, { detail: "Out of credits.", error_code: "credits_exhausted" }));
+    const { dmFetch } = await load();
+    await expect(dmFetch("/x/")).rejects.toMatchObject({ status: 402, kind: "credits" });
+    expect(handed).toHaveLength(1);
+    expect(handed[0].detail).toEqual({
+      type: "credits.exhausted",
+      detail: "Out of credits.",
+      error_code: "credits_exhausted",
+    });
+  });
+
+  it("hands over a credits refusal with no JSON body, with nothing but its type", async () => {
+    stub("tok", () => Promise.resolve(new Response("Payment Required", { status: 402 })));
+    const { dmFetch } = await load();
+    await expect(dmFetch("/x/")).rejects.toMatchObject({ status: 402, kind: "credits", body: "Payment Required" });
+    expect(handed.map((event) => event.detail)).toEqual([{ type: "credits.exhausted" }]);
+  });
+
+  it.each([{ has_access: false }, { item_type: "mentor" }, { pricing: { amount: 5 } }])(
+    "leaves an item paywall's 402 (%o) to the monetization flows",
+    async (body) => {
+      stub("tok", () => json(402, body));
+      const { dmFetch } = await load();
+      await expect(dmFetch("/x/")).rejects.toMatchObject({ status: 402, kind: "credits", body });
+      expect(handed).toHaveLength(0);
+    },
+  );
 
   it("classifies a 429 as a spend cap only when the platform says so", async () => {
     stub("tok", () => json(429, { error_code: "spend_cap_exceeded", message: "x" }));
@@ -120,5 +161,79 @@ describe("dmFetch", () => {
     stub("tok", () => Promise.resolve(new Response(null, { status: 204 })));
     const { dmFetch } = await load();
     expect(await dmFetch("/x/", { method: "DELETE" })).toBeNull();
+  });
+});
+
+describe("dmFetch, when a refusal may be a dead session (FR-020)", () => {
+  const CHECK = "https://api.example.test/dm/api/ai-mentor/orgs/acme/users/ada/recently-accessed-mentors/";
+
+  /** A signed-in tab on a project page: Base's call answers `call`, the session check `check`. */
+  function session(call: () => Promise<Response>, check: () => Promise<Response>) {
+    const store: Record<string, string> = {
+      dm_token: "tok",
+      userData: JSON.stringify({ user_nicename: "ada" }),
+      current_tenant: JSON.stringify({ key: "acme", is_admin: true }),
+    };
+    const ls = { getItem: (k: string) => store[k] ?? null };
+    const location = {
+      origin: "https://base.example.test",
+      pathname: "/platform/acme/projects/7",
+      search: "?session=s1",
+      href: "https://base.example.test/platform/acme/projects/7?session=s1",
+    };
+    vi.stubGlobal("localStorage", ls);
+    vi.stubGlobal("window", { localStorage: ls, location });
+    vi.stubGlobal("document", new EventTarget());
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>((url) =>
+      url.startsWith(CHECK) ? check() : call(),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    return { fetchMock, location };
+  }
+
+  it.each([403, 401])("after a %i, signs in again on the check's 401, back to the same page, and throws it as signed out", async (status) => {
+    const { fetchMock, location } = session(
+      () => json(status, { detail: "Invalid token." }),
+      () => Promise.resolve(new Response(null, { status: 401 })),
+    );
+    const { dmFetch } = await load();
+    await expect(dmFetch("/api/x/")).rejects.toMatchObject({ status: 401, kind: "signedOut", body: { detail: "Invalid token." } });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe(CHECK);
+    expect(init).toMatchObject({ credentials: "omit", headers: { Authorization: "Token tok" } });
+    const back = new URL(location.href);
+    expect(`${back.origin}${back.pathname}`).toBe("https://login.iblai.app/login/complete");
+    expect(Object.fromEntries(back.searchParams)).toEqual({
+      "redirect-to": "https://base.example.test",
+      "redirect-path": "/platform/acme/projects/7?session=s1",
+      tenant: "acme",
+    });
+  });
+
+  it.each([
+    ["a live session", () => json(200, { recent_mentors: [] })],
+    ["a check refused too", () => json(403, { detail: "Invalid token." })],
+    ["no answer", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])("keeps a 403 as it came with %s, and sends nobody to sign in", async (_, check) => {
+    const { fetchMock, location } = session(() => json(403, { detail: "You do not have permission to perform this action." }), check);
+    const { dmFetch } = await load();
+    await expect(dmFetch("/api/x/")).rejects.toMatchObject({
+      status: 403,
+      kind: "forbidden",
+      body: { detail: "You do not have permission to perform this action." },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(location.href).toBe("https://base.example.test/platform/acme/projects/7?session=s1");
+  });
+
+  it.each([400, 402, 404, 409, 429, 500])("asks nothing after a %i", async (status) => {
+    const { fetchMock } = session(
+      () => json(status, { detail: "x" }),
+      () => Promise.resolve(new Response(null, { status: 401 })),
+    );
+    const { dmFetch } = await load();
+    await expect(dmFetch("/api/x/")).rejects.toMatchObject({ status });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

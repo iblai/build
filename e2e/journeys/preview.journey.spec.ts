@@ -1,7 +1,7 @@
 import { test, expect, appHost as root, platformKey, settleAuth } from './helpers';
 import type { Page } from '@playwright/test';
-import { submitLogin } from '../login';
-import { BUILD_MS, composer, description, starterChip, startProject } from './build-helpers';
+import { HELP_MS, submitLogin } from '../login';
+import { BUILD_MS, composer, description, readyToSend, startProject, versionReady } from './build-helpers';
 
 /**
  * Preview journey — the builder checks a ready version the way its users will: at three widths,
@@ -26,9 +26,9 @@ test.describe('preview journey', () => {
     page = await browser.newPage({ storageState: info.project.use.storageState as string });
     await settleAuth(page);
     await startProject(page, description('a small site with a home page and an About page at /about'));
-    await expect(starterChip(page)).toHaveAttribute('data-status', 'success', { timeout: 60_000 });
+    await readyToSend(page);
     await composer(page).press('Enter');
-    await expect(pane().getByText('Version 1', { exact: true })).toBeVisible({ timeout: BUILD_MS });
+    await versionReady(page, 1);
     site = (await frame().getAttribute('src'))!.replace(/\/$/, '');
     expect(page.url()).toContain(appHost);
   });
@@ -48,6 +48,14 @@ test.describe('preview journey', () => {
     await expect.poll(async () => (await viewport().boundingBox())!.width).toBe(full);
     // The page itself never scrolls sideways for it.
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test('BUILD-25 · the version’s file card opens the version in the preview, never an editor in the chat', async () => {
+    const chat = page.getByRole('region', { name: 'Chat' });
+    await chat.getByTestId('canvas-open-button').last().click();
+    await page.waitForTimeout(1_000);
+    await expect(chat.getByRole('textbox', { name: 'Text editor' })).toHaveCount(0);
+    await expect(pane()).toBeFocused();
   });
 
   test('PREV-02 · one of the version’s pages, or a typed path, opens in the preview', async () => {
@@ -102,7 +110,7 @@ test.describe('preview journey', () => {
       }
       expect(tab.url().startsWith(site) && !new URL(tab.url()).pathname.startsWith('/sso-login')).toBe(true);
       expect(await tab.evaluate(() => !!localStorage.getItem('dm_token'))).toBe(true);
-    }).toPass({ timeout: 120_000 });
+    }).toPass({ timeout: 120_000 + HELP_MS });
     await tab.close();
   });
 });

@@ -1,6 +1,6 @@
 {
   "Nav": {
-    "home": "Projects",
+    "home": "Home",
     "profile": "Profile",
     "users": "Users",
     "analytics": "Analytics",
@@ -12,7 +12,16 @@
     "adminMode": "Admin mode",
     "base": "Base",
     "newProject": "New project",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "projects": "Projects",
+    "templates": "Templates",
+    "search": "Search",
+    "connectors": "Connectors",
+    "automations": "Automations",
+    "settings": "Settings",
+    "account": "Account",
+    "notifications": "Notifications",
+    "trail": "Where you are"
   },
   "Errors": {
     "invalid": "The platform didn’t accept that. Check it and try again.",
@@ -28,7 +37,8 @@
   },
   "AdminOnly": {
     "title": "Building here needs an admin",
-    "description": "Ask an admin of this platform, or switch to a platform where you’re an admin."
+    "description": "Ask an admin of this platform, or switch to a platform where you’re an admin.",
+    "choose": "Choose a platform"
   },
   "Projects": {
     "title": "Projects",
@@ -41,7 +51,7 @@
     "tooLong": "Keep it under {max} characters. This one has {count}.",
     "listTitle": "On this platform",
     "noneTitle": "No projects yet",
-    "noneDescription": "Describe an app below and Base builds it here.",
+    "noneDescription": "Describe an app on Home and Base builds it here.",
     "startedBy": "by {owner}",
     "halfMade": "Not finished setting up",
     "loadFailed": "The projects didn’t load.",
@@ -49,6 +59,7 @@
     "latest": "Version {n} · {when}",
     "noVersion": "Started {when}",
     "more": "Show more",
+    "lookFurther": "None among this platform’s newest projects. Show more looks further.",
     "loadingMore": "Loading…",
     "moreFailed": "The next projects didn’t load.",
     "states": {
@@ -59,19 +70,32 @@
       "live": "Published",
       "ready": "Ready",
       "new": "No version yet",
-      "unfinished": "Not finished setting up"
-    }
+      "unfinished": "Not finished setting up",
+      "unreadable": "Details didn’t load"
+    },
+    "newProject": "New project",
+    "owner": "Whose projects",
+    "mine": "Mine",
+    "shared": "Shared with me",
+    "noneShared": "No one else has started a project",
+    "noneSharedDescription": "Projects other builders start on this platform show here.",
+    "noneMine": "You haven’t started a project",
+    "noneMineDescription": "Others on this platform have. See them under Shared with me.",
+    "description": "Every app built on this platform.",
+    "version": "v{n}",
+    "search": "Search"
   },
   "Setup": {
     "agent": "Setting up Base on this platform…",
-    "machine": "Checking that Base’s agent can run its machine here…",
-    "unavailable": "Building isn’t available on this platform: its agents can’t run a machine. Ask ibl.ai to turn agents’ machines on."
+    "machine": "Checking that Base’s agent can fetch ibl.ai’s skills here…",
+    "unavailable": "Building isn’t available on this platform: its agents can’t run a machine. Ask ibl.ai to turn agents’ machines on.",
+    "skillsUnreachable": "Base’s builder can’t reach ibl.ai’s skills on this platform, so it can’t build here yet. Try again in a few minutes; if it still can’t, ask ibl.ai to let its agents’ machines reach GitHub."
   },
   "Project": {
     "chat": "Chat",
     "preview": "Preview",
     "views": "Chat and preview",
-    "ready": "Your description is in the chat below, with Base’s starter attached. Send it to start building.",
+    "ready": "Your description is in the chat below. Send it to start building.",
     "working": "Working · {time}",
     "balance": "{credits} credits left",
     "stop": "Stop",
@@ -83,23 +107,27 @@
     "refused": "The platform refused the request: it’s out of credits.",
     "retry": "Try again",
     "noArchive": "The agent changed the app but couldn’t hand this version over.",
+    "noSkills": "The request failed: the agent couldn’t fetch ibl.ai’s skills, so it ended without a new version.",
+    "machineDown": "The request failed: the agent’s machine stopped, so it ended without a new version. Try again in a few minutes.",
+    "notMoved": "This project didn’t move to the top of Projects. {reason}",
+    "notKept": "A change to this project wasn’t kept on the platform. {reason}",
     "otherTab": "The agent is working on this project in another tab.",
     "leave": "The agent is still working, or your message isn’t sent. Leave this project?",
     "readOnly": "Only {owner} can continue this project.",
     "notFound": "This project isn’t on this platform.",
+    "notFoundTitle": "Project not found",
+    "back": "Go to your projects",
     "loadFailed": "The project didn’t load.",
     "addCredits": "Add credits",
-    "starter": {
-      "load": "Base’s starter didn’t load, so building can’t start. Reload the page to try again.",
-      "refused": "The platform refused Base’s starter for this agent, so building can’t start.",
-      "upload": "Base’s starter didn’t upload, so building can’t start. Reload the page to try again."
-    }
+    "switchedElsewhere": "You switched to {platform} in another tab.",
+    "goThere": "Go"
   },
   "Preview": {
     "emptyTitle": "No version yet",
     "emptyDescription": "Each version appears here a few minutes after the agent finishes it.",
     "version": "Version {n}",
     "preparing": "Preparing version {n}…",
+    "stalled": "Version {n} isn’t ready yet. {reason}",
     "announce": "Version {n} is ready.",
     "public": "Anyone with this address can open it.",
     "open": "Open in a new tab",
@@ -147,6 +175,7 @@
     "title": "Publish {name}",
     "firstDescription": "Version {n} goes live at the address you choose. Later versions publish to the same address.",
     "changesDescription": "Version {n} replaces version {live} at {address}.",
+    "liveDescription": "Later versions publish to the same address.",
     "address": "Address",
     "problems": {
       "empty": "Choose an address.",
@@ -189,5 +218,212 @@
     "sameEmail": "At checkout, use the email you sign in with, so the new platform is yours.",
     "lostTitle": "Your description didn’t come with you",
     "lost": "Sign-in finished in another tab, and the description you typed stayed in the first one. Type it again here."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "Base has no page at this address.",
+    "back": "Go to your projects"
+  },
+  "PlatformRefused": {
+    "main": {
+      "title": "Base doesn’t build on this platform",
+      "description": "This is ibl.ai’s shared platform. Base builds on a platform where you’re an admin."
+    },
+    "notYours": {
+      "title": "This platform isn’t one of yours",
+      "description": "You aren’t a member of this platform, so Base can’t open it."
+    },
+    "choose": "Choose a platform"
+  },
+  "PlatformGate": {
+    "title": "This platform didn’t open",
+    "failed": "Your platforms didn’t load.",
+    "retry": "Try again"
+  },
+  "Home": {
+    "title": "Home",
+    "greeting": "What are we building, {name}?",
+    "greetingNoName": "What are we building?",
+    "templatesTitle": "Start from a template",
+    "browseAll": "Browse all",
+    "startFailed": "The project didn’t start.",
+    "recent": "Recent projects",
+    "allProjects": "All projects"
+  },
+  "Templates": {
+    "title": "Templates",
+    "description": "Starting points Base has written. Pick one and change anything before you send it.",
+    "search": "Search templates",
+    "category": "Type",
+    "all": "All",
+    "websites": "Websites",
+    "apps": "Apps",
+    "subcategories": {
+      "portfolio": "Portfolio",
+      "saas": "SaaS",
+      "blog": "Blog",
+      "internal-tools": "Internal tools",
+      "dashboards": "Dashboards",
+      "ecommerce": "Ecommerce",
+      "events": "Events",
+      "education": "Education"
+    },
+    "filters": "Filters",
+    "count": "{count, plural, one {# template} other {# templates}}",
+    "none": "No template matches.",
+    "clear": "Clear filters",
+    "starting": "Starting…",
+    "items": {
+      "portfolio": {
+        "name": "Portfolio",
+        "summary": "A personal site with your work, a short bio and a way to get in touch.",
+        "brief": "A personal portfolio site. A home page with my name, one line about what I do and a grid of six selected projects, each with a title, a picture and a short description. A page for each project with more pictures and what I did on it. An About page with a longer bio and a photo. A Contact page with a form (name, email, message). Clean, lots of white space, works well on a phone."
+      },
+      "saas-landing": {
+        "name": "Product landing page",
+        "summary": "A page that explains a software product, its pricing and how to sign up.",
+        "brief": "A landing page for a software product. A hero with the product’s name, one sentence on what it does and a Get started button. Three features with an icon and two lines each. A How it works section in three steps. A pricing table with Free, Pro and Team plans. Five frequently asked questions that open and close. A closing call to action and a footer with links."
+      },
+      "blog": {
+        "name": "Blog",
+        "summary": "A blog with posts, tags and an author page.",
+        "brief": "A blog. A home page listing posts newest first, each with a title, date, reading time, a short excerpt and its tags. A page per post with readable text and headings. A page per tag listing its posts. An About page for the author. Start with four sample posts on different topics. Simple, readable, with a search box over the titles."
+      },
+      "request-tracker": {
+        "name": "Request tracker",
+        "summary": "An internal tool where a team logs requests and moves them to done.",
+        "brief": "An internal request tracker for a small team. Signed-in users add a request with a title, a description, a priority (low, medium, high) and an owner. A board with columns New, In progress and Done, where a request moves between columns. A list view with filters by owner and priority and a search box. Each request has a page with its history and comments."
+      },
+      "metrics-dashboard": {
+        "name": "Metrics dashboard",
+        "summary": "A dashboard of a business’s key numbers with charts and a date range.",
+        "brief": "A metrics dashboard. Four headline numbers at the top (revenue, new customers, active users, churn) with the change since the last period. A line chart of revenue over time and a bar chart of new customers per week. A table of the top ten customers by revenue. A date range picker (last 7 days, 30 days, 90 days) that updates everything. Use realistic sample data."
+      },
+      "shop": {
+        "name": "Online shop",
+        "summary": "A small shop with products, a cart and an order summary.",
+        "brief": "A small online shop. A home page with a banner and featured products. A catalogue with categories and a price filter. A page per product with pictures, description, price, sizes and Add to cart. A cart where quantities change and the total updates. A checkout page that collects name, address and email and shows an order summary. Start with twelve sample products."
+      },
+      "event-page": {
+        "name": "Event page",
+        "summary": "A page for an event with its schedule, speakers and registration.",
+        "brief": "A website for a one-day event. A hero with the event’s name, date, place and a Register button. A schedule of sessions by time with their speakers. A Speakers section with photos and short bios. A venue section with the address and how to get there. A registration form (name, email, ticket type) that confirms on submit. A countdown to the event’s start."
+      },
+      "course-site": {
+        "name": "Course site",
+        "summary": "A site for a course with its lessons, an outline and enrolment.",
+        "brief": "A website for an online course. A home page with the course’s title, who it is for, what learners will be able to do and an Enrol button. A curriculum of six modules, each with its lessons and how long they take. A page per lesson with text, a video placeholder and a Mark as done button that remembers progress. An instructor section and frequently asked questions."
+      },
+      "sales-pipeline": {
+        "name": "Sales pipeline",
+        "summary": "Track deals from first contact to won, with totals per stage.",
+        "brief": "A sales pipeline tool. Signed-in users add deals with a company, a contact, a value and an expected close date. A board with stages Lead, Qualified, Proposal, Won and Lost, where deals move between stages. The total value of each stage at the top of its column. A page per deal with notes and its history. A summary view with won value this month and a chart of deals per stage."
+      }
+    }
+  },
+  "Search": {
+    "title": "Search projects",
+    "label": "Search projects",
+    "placeholder": "A word from a project’s name or description",
+    "none": "No project matches “{query}”.",
+    "more": "These are the first {count}. Add a word to narrow the search.",
+    "failed": "The search didn’t work.",
+    "retry": "Try again",
+    "hint": "Type to search this platform’s projects."
+  },
+  "Onboarding": {
+    "title": "Welcome to Base",
+    "step": "Step {n} of 3",
+    "nameLabel": "Your full name",
+    "nameEmpty": "Type your name, or skip this step.",
+    "nameTooLong": "Keep it under {max} characters.",
+    "roleLabel": "What do you do?",
+    "sizeLabel": "How big is your company?",
+    "roles": {
+      "founder": "Founder",
+      "product": "Product",
+      "designer": "Designer",
+      "engineer": "Engineer",
+      "consultant": "Consultant",
+      "marketing-sales": "Marketing or sales",
+      "operations": "Operations",
+      "other": "Other"
+    },
+    "sizes": {
+      "solo": "Just me",
+      "2-9": "2–9",
+      "10-99": "10–99",
+      "100-999": "100–999",
+      "1000+": "1,000 or more"
+    },
+    "next": "Continue",
+    "finish": "Finish",
+    "skip": "Skip",
+    "skipAll": "Skip all",
+    "saving": "Saving…",
+    "failed": "Your answers weren’t saved.",
+    "retry": "Try again"
+  },
+  "Settings": {
+    "title": "Settings",
+    "sections": {
+      "platform": "Platform",
+      "limits": "Members’ credit limits",
+      "agent": "Base’s agent",
+      "audit": "Audit log"
+    },
+    "agentNote": "Skills you add here join Base’s own instructions, which stay in force.",
+    "noAgent": "Base isn’t set up on this platform yet. Start a project and Base sets itself up.",
+    "loadFailed": "This platform’s settings didn’t load.",
+    "grantsFailed": "Base couldn’t check what you may change here.",
+    "retry": "Try again",
+    "noPlatform": "This platform isn’t among your platforms in this session. Sign out and in again to see its settings."
+  },
+  "Connectors": {
+    "title": "Connectors",
+    "description": "Tools Base’s agent and the apps it builds can use on this platform."
+  },
+  "Automations": {
+    "title": "Automations",
+    "description": "Tasks an agent on this platform runs on a schedule.",
+    "agent": "Agent",
+    "loadFailed": "The agents didn’t load.",
+    "retry": "Try again",
+    "none": "This platform has no agents yet."
+  },
+  "Pages": {
+    "profile": {
+      "title": "Profile",
+      "description": "Your name, photo and how others on this platform see you."
+    },
+    "account": {
+      "title": "Account",
+      "description": "This platform’s organization, people and keys."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "What happened on this platform while you were away."
+    },
+    "billing": {
+      "title": "Billing",
+      "description": "This platform’s plan, credits and spending limits.",
+      "offTitle": "Billing is off on this platform",
+      "offDescription": "There’s no plan, credits or spending limits to manage here."
+    },
+    "memory": {
+      "title": "Memory",
+      "description": "What agents on this platform remember about their users."
+    },
+    "organization": {
+      "title": "Organization",
+      "description": "This platform’s name, logo and Base’s own settings."
+    },
+    "analytics": {
+      "title": "Analytics",
+      "description": "How this platform’s agents and apps are used."
+    },
+    "users": {
+      "description": "Who is on this platform, and what each of them may do."
+    }
   }
 }
