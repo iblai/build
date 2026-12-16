@@ -31,11 +31,9 @@ export function PlatformGate({ platform, username, children }: Props) {
   return <Membership platform={platform} username={username}>{children}</Membership>;
 }
 
-function Membership({ platform, username, children }: Props) {
-  const memberships = useUserPlatformsQuery({ username });
-  const [gaveUp, setGaveUp] = useState(false);
-  // A refused read may be a dead session: the check signs in again, or says it holds (FR-020).
-  const refusal = (memberships.error as { status?: unknown } | undefined)?.status === 403 ? memberships.error : null;
+/** A refused read may be a dead session: the check signs in again, or says it holds (FR-020). */
+export function useSessionHolds(error: unknown): boolean {
+  const refusal = (error as { status?: unknown } | undefined)?.status === 403 ? error : null;
   const [heldAfter, setHeldAfter] = useState<unknown>(null);
   useEffect(() => {
     if (!refusal) return;
@@ -49,8 +47,15 @@ function Membership({ platform, username, children }: Props) {
       current = false;
     };
   }, [refusal]);
+  return refusal !== null && heldAfter === refusal;
+}
 
-  const view = membershipView(platform, platformsRead(memberships, refusal !== null && heldAfter === refusal, gaveUp));
+function Membership({ platform, username, children }: Props) {
+  const memberships = useUserPlatformsQuery({ username });
+  const [gaveUp, setGaveUp] = useState(false);
+  const held = useSessionHolds(memberships.error);
+
+  const view = membershipView(platform, platformsRead(memberships, held, gaveUp));
   if (view.show === "loading") return <LoadingScreen />;
   if (view.show === "refused") return <PlatformRefused reason={view.reason} />;
   if (view.show === "failed") {
@@ -67,18 +72,19 @@ function Membership({ platform, username, children }: Props) {
   return children(() => setGaveUp(true));
 }
 
-/** The builder's platforms that didn't load, in Base's words, with a retry (SESSION-04). */
-function PlatformsFailed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+/** The builder's platforms that didn't load, in Base's words, with a retry (SESSION-04, START-07). */
+export function PlatformsFailed({ error, onRetry, title }: { error: unknown; onRetry: () => void; title?: string }) {
   const t = useTranslations("PlatformGate");
   const errorText = useErrorText();
-  useDocumentTitle(`${t("title")} · Base`);
+  title ??= t("title");
+  useDocumentTitle(`${title} · Base`);
   return (
     <main
       id="main-content"
       className="relative isolate flex min-h-dvh flex-col items-center justify-center gap-3 bg-[var(--sidebar-bg,#fafbfc)] px-4 text-center"
     >
       <Glow />
-      <h1 className="base-rise text-2xl font-semibold tracking-tight text-gray-900 md:text-3xl">{t("title")}</h1>
+      <h1 className="base-rise text-2xl font-semibold tracking-tight text-gray-900 md:text-3xl">{title}</h1>
       <div
         role="alert"
         className="flex w-full max-w-md items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-left text-sm"

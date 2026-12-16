@@ -70,6 +70,14 @@ test.describe('build journey', () => {
     }
   });
 
+  test('PREV-07 · while the first version is prepared, the preview shows the wait, never “No version yet”', async () => {
+    const pane = page.getByRole('region', { name: 'Preview' });
+    // The request ended and its version is on its way: the header's wait is heard, and the body waits with it.
+    await expect(pane.getByText('Preparing version 1…')).toBeAttached({ timeout: BUILD_MS });
+    await expect(pane.getByRole('status', { name: 'Loading' })).toBeVisible();
+    await expect(pane.getByText('No version yet')).toHaveCount(0);
+  });
+
   test('BUILD-02 · a finished request becomes a version the preview shows, and a screen reader hears it', async () => {
     const pane = page.getByRole('region', { name: 'Preview' });
     await versionReady(page, 1);

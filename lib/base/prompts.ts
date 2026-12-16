@@ -180,3 +180,7 @@ export function fixRequest(version: number, reason: string, logTail: string): st
 /** "Continue" after Base stopped a request at the time limit (BUILD-18). */
 export const CONTINUE_REQUEST =
   "Base stopped your last request at its time limit. Carry on from where you were: finish the change, then hand the app over.";
+
+/** Base's own request after one that changed the app and handed nothing over (BUILD-30). */
+export const HAND_OVER_REQUEST =
+  "Your last request changed the app, but its hand-over never reached Base. Hand the app over now and change nothing: do steps 1 and 2, skip step 3, then run the command in step 5 and call share_files with the path it prints, even though this request changes nothing. Then say in one line that you handed it over.";

@@ -5,9 +5,10 @@ import { composer, description, platformsAre } from './build-helpers';
 
 /**
  * Start journey — base.iblai.me, signed out: describe an app, sign in, and find it waiting in a
- * new project on a platform where you are an admin (spec 001: START-01 to START-04). START-02 signs
+ * new project on a platform where you are an admin (spec 001: START-01 to START-07). START-02 signs
  * in live as the admin test account. No test account is an admin of two platforms, or of `main`
  * alone, so START-03 and START-04 answer the platforms list as the platform would for one.
+ * START-06 and START-07 leave base.iblai.me by its link, as a signed-in builder does.
  */
 // The landing page is public; projects live under the platform, named here for the ledger.
 const appHost = `${root}/platform/${platformKey}`;
@@ -103,5 +104,29 @@ test.describe('start journey: signed in', () => {
     expect(page.url().startsWith(`${root}/start`)).toBe(true);
     expect(page.url()).not.toContain('/platform/main');
     expect(appHost).toContain(platformKey);
+  });
+
+  test('START-06 · from base.iblai.me, an admin whose browser kept no platforms list reaches their platform, never the free plan', async ({ page }) => {
+    await settleAuth(page);
+    await page.goto(`${root}/`);
+    // As a sign-in leaves it: the browser keeps no list of the user's platforms.
+    await page.evaluate(() => localStorage.removeItem('tenants'));
+    await page.getByRole('link', { name: 'Your projects' }).click();
+    await page.waitForURL(new RegExp(`/platform/${platformKey}(/|\\?|$)`), { timeout: 60_000 });
+    await expect(page.getByRole('heading', { name: 'Building needs a platform of your own' })).toHaveCount(0);
+  });
+
+  test('START-07 · a platforms list that doesn’t load is named at /start with Try again, never taken for no platform', async ({ page }) => {
+    await settleAuth(page);
+    await page.goto(`${root}/`);
+    let refuse = true;
+    await page.route(/\/api\/core\/users\/platforms\//, (route) => (refuse ? route.fulfill({ status: 503, json: { detail: 'unavailable' } }) : route.fallback()));
+    await page.getByRole('link', { name: 'Your projects' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Where to build' })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('alert')).toContainText('Your platforms didn’t load.');
+    await expect(page.getByRole('link', { name: 'Create a platform on the free plan' })).toHaveCount(0);
+    refuse = false;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await page.waitForURL(new RegExp(`/platform/${platformKey}(/|\\?|$)`), { timeout: 60_000 });
   });
 });

@@ -17,11 +17,11 @@ import {
 
 /**
  * Build failures journey — how a request or a version goes wrong, and that Base says so with the
- * next step (spec 001: BUILD-07 to BUILD-11, BUILD-13, BUILD-18, BUILD-20, BUILD-27, PREV-06). As the admin.
+ * next step (spec 001: BUILD-07 to BUILD-11, BUILD-13, BUILD-18, BUILD-20, BUILD-27, BUILD-29 to BUILD-31, PREV-06). As the admin.
  *
  * The platform cannot be steered into running out of credits, failing a request, a build that
- * fails on demand or 15 minutes of agent time, so BUILD-07, -08, -09, -18, -20 and -27 answer the request
- * on the chat socket, or serve the project's records, as the platform would; every other step
+ * fails on demand, 15 minutes of agent time or an agent that hands nothing over, so BUILD-07, -08, -09, -18, -20,
+ * -27 and -29 to -31 answer the request on the chat socket, or serve the project's records or session, as the platform would; every other step
  * is live. Each test starts its own project, never sent to the agent unless it says so.
  */
 // Every page lives under the platform, named here so the ledger sees the path.
@@ -146,6 +146,126 @@ test.describe('build failures journey', () => {
     await page.waitForTimeout(2_000);
     await expect(page.getByRole('button', { name: 'Versions (1)' })).toBeVisible();
     await expect(page.getByText(/^(Preparing version 2|Version 2)\b/)).toHaveCount(0);
+  });
+
+  // A request that changes the app and hands nothing over (BUILD-29 to BUILD-31).
+  const HAND_OVER =
+    'Your last request changed the app, but its hand-over never reached Base. Hand the app over now and change nothing: do steps 1 and 2, skip step 3, then run the command in step 5 and call share_files with the path it prints, even though this request changes nothing. Then say in one line that you handed it over.';
+  const noArchive = 'The agent changed the app but couldn’t hand this version over.';
+  type Call = { id: string; name: string; tool_input: Record<string, unknown>; result: string };
+  const wrote: Call = { id: 'w1', name: 'write_file', tool_input: { file_path: '/workspace/app/app/page.tsx', content: 'export default function Page() {}' }, result: 'Updated file /workspace/app/app/page.tsx' };
+  const shares = (artifact: number): Call => {
+    const path = '/workspace/.cache/out/app-20261217-000000.zip';
+    return { id: 's1', name: 'share_files', tool_input: { paths: [path] }, result: `Shared ${path} with the user as artifact ${artifact} (app-20261217-000000.zip); it is displayed to them automatically.` };
+  };
+
+  /** One turn on the chat socket: its tool calls, its words, its end. */
+  function turn(ws: import('@playwright/test').WebSocketRoute, calls: Call[], words: string) {
+    turnStarts(ws);
+    for (const value of calls) ws.send(JSON.stringify({ type: 'tool_call', value }));
+    ws.send(JSON.stringify({ data: words }));
+    ws.send(JSON.stringify({ data: '', eos: true }));
+  }
+
+  /** The project's session as the platform saved it: one reply with these calls, or nothing at all. */
+  async function savedSession(page: import('@playwright/test').Page, saved: { content: string; calls: Call[] } | null) {
+    await page.route(/\/api\/ai-mentor\/orgs\/[^/]+\/users\/[^/]+\/sessions\/[^/?]+\/$/, (route) =>
+      route.request().method() !== 'GET'
+        ? route.continue()
+        : route.fulfill({
+            json: {
+              count: saved ? 1 : 0,
+              results: saved
+                ? [
+                    {
+                      type: 'ai',
+                      content: saved.content,
+                      timestamp: new Date().toISOString().replace('T', ' ').replace('Z', '000+00:00'),
+                      additional_kwargs: {
+                        __intermediate_messages__: [
+                          { type: 'ai', data: { type: 'ai', tool_calls: saved.calls.map(({ id, name, tool_input }) => ({ id, name, args: tool_input })) } },
+                          ...saved.calls.map(({ id, name, result }) => ({ type: 'tool', data: { type: 'tool', name, tool_call_id: id, content: result } })),
+                        ],
+                      },
+                    },
+                  ]
+                : [],
+            },
+          }),
+    );
+  }
+
+  test('BUILD-29 · a request whose hand-over reached the platform but not the chat becomes a version from the saved reply', async ({ page }) => {
+    const sent = await answerRequests(page, (ws) => turn(ws, [wrote], 'Added a contact form.'));
+    await readyProject(page, 'a page that says hello');
+    await savedSession(page, { content: 'Added a contact form.', calls: [wrote, shares(990029)] });
+    await composer(page).fill('Add a contact form.');
+    await composer(page).press('Enter');
+    await expect(page.getByRole('button', { name: 'Versions (2)' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(noArchive)).toHaveCount(0);
+    expect(sent.map((s) => s.prompt)).toEqual(['Add a contact form.']);
+  });
+
+  test('BUILD-30 · a request that changed the app and handed nothing over is handed over by Base, once, with its own account', async ({ page }) => {
+    const sent = await answerRequests(page, (ws, frame) =>
+      frame.prompt === HAND_OVER ? turn(ws, [shares(990030)], 'I handed the app over.') : turn(ws, [wrote], 'Added a contact form.'),
+    );
+    await readyProject(page, 'a page that says hello');
+    await savedSession(page, { content: 'Added a contact form.', calls: [wrote] });
+    await composer(page).fill('Add a contact form.');
+    await composer(page).press('Enter');
+    const pane = page.getByRole('region', { name: 'Preview' });
+    await expect(pane.getByRole('button', { name: 'Versions (2)' })).toBeVisible({ timeout: 60_000 });
+    expect(sent.map((s) => s.prompt)).toEqual(['Add a contact form.', HAND_OVER]);
+    // Base's request shows in the chat, as the builder's would.
+    await expect(page.getByRole('region', { name: 'Chat' }).getByText(/its hand-over never reached Base/).first()).toBeVisible();
+    await pane.getByRole('button', { name: 'Versions (2)' }).click();
+    const newest = page.getByRole('dialog', { name: 'Versions' }).getByRole('listitem').first();
+    await expect(newest.getByText('Added a contact form.', { exact: true })).toBeVisible();
+    await expect(newest.getByText('Changed app/page.tsx', { exact: true })).toBeVisible();
+    await expect(newest.getByText('I handed the app over.')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(3_000);
+    expect(sent).toHaveLength(2);
+    await expect(page.getByText(noArchive)).toHaveCount(0);
+  });
+
+  test('BUILD-31 · with nothing saved, or a hand-over that misses too, Base says so and sends nothing more; Try again asks for the hand-over alone', async ({ page }) => {
+    let handOvers = 0;
+    const sent = await answerRequests(page, (ws, frame) => {
+      if (frame.prompt !== HAND_OVER) turn(ws, [wrote], 'Added a contact form.');
+      else if (++handOvers === 1) turn(ws, [], 'I handed the app over.');
+      else turn(ws, [shares(990031)], 'I handed the app over.');
+    });
+    await readyProject(page, 'a page that says hello');
+
+    // The platform saved nothing of the request: its changes may be lost, so Base asks for nothing.
+    await savedSession(page, null);
+    await composer(page).fill('Add a contact form.');
+    await composer(page).press('Enter');
+    await expect(page.getByText(noArchive)).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(3_000);
+    expect(sent.map((s) => s.prompt)).toEqual(['Add a contact form.']);
+
+    // Saved without a hand-over: Base asks once, the hand-over misses, and Base stops there.
+    await page.unroute(/\/api\/ai-mentor\/orgs\/[^/]+\/users\/[^/]+\/sessions\/[^/?]+\/$/);
+    await savedSession(page, { content: 'Added a contact form.', calls: [wrote] });
+    await composer(page).fill('Add a contact form.');
+    await composer(page).press('Enter');
+    await expect.poll(() => sent.length, { timeout: 60_000 }).toBe(3);
+    await expect(page.getByText(noArchive)).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(3_000);
+    expect(sent.map((s) => s.prompt)).toEqual(['Add a contact form.', 'Add a contact form.', HAND_OVER]);
+    await expect(page.getByRole('button', { name: 'Versions (1)' })).toBeVisible();
+
+    // Try again asks for the hand-over again, not the whole request, and the version carries the request's account.
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('button', { name: 'Versions (2)' })).toBeVisible({ timeout: 60_000 });
+    expect(sent.map((s) => s.prompt)).toEqual(['Add a contact form.', 'Add a contact form.', HAND_OVER, HAND_OVER]);
+    await page.getByRole('button', { name: 'Versions (2)' }).click();
+    const newest = page.getByRole('dialog', { name: 'Versions' }).getByRole('listitem').first();
+    await expect(newest.getByText('Added a contact form.', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
   });
 
   test('PREV-06 · a preview step that can’t reach the platform says so with Try again, which prepares the version again', async ({ page }) => {

@@ -22,17 +22,20 @@ import { readArchive } from "@/lib/base/artifacts";
 import { pagesOf } from "@/lib/base/pages";
 import { preparePreview } from "@/lib/base/pipeline";
 import { publishVersion, takeDownPublished } from "@/lib/base/publish";
-import { CONTINUE_REQUEST, fixRequest } from "@/lib/base/prompts";
+import { CONTINUE_REQUEST, HAND_OVER_REQUEST, fixRequest } from "@/lib/base/prompts";
 import { savedReply, type SavedReply } from "@/lib/base/history";
 import { detailOf, readRecords, saveDetail, touchProject, watchLost, type ProjectDetail, type ProjectRow } from "@/lib/base/projects";
 import { BEAT_MS, LIMIT_MS, elapsed, isRunning, useLeaveGuard, type Outcome } from "@/lib/base/request";
-import { cutSummary, heldArchive, preparing, readTurn, saveVersion, versionsOf, type Version } from "@/lib/base/versions";
+import { changeOf, heldArchive, preparing, readTurn, saveVersion, unhanded, versionsOf, type Change, type Version } from "@/lib/base/versions";
 import { ChatPane } from "./chat-pane";
 import { PreviewPane } from "./preview-pane";
 import { PublishBar } from "./publish-bar";
 import { StatusBar, type Notice } from "./status-bar";
 
 type Stop = "stopped" | "stopped-at-limit";
+
+/** A request into the project's chat, shown there as the builder's. */
+const send = (content: string) => eventBus.emit(RemoteEvents.sendChatMessage, { content, visible: true });
 
 /**
  * A project at work (FR-002–FR-008, FR-030): the SDK chat's turns become Base's requests and
@@ -99,6 +102,8 @@ export function Workspace({
   // The chat's last reply when a request started: still that one at its end, nothing new came (BUILD-27).
   const startedWith = useRef(streamed);
   const refused = useRef(false);
+  // The request Base asked the agent to hand over, until a version holds it or the builder asks something else (BUILD-30).
+  const handingOver = useRef<Change | null>(null);
   // The request's touch of the project's row, which moves it to the top of the list (PROJ-15): the failure, if any.
   const touched = useRef<Promise<unknown>>(Promise.resolve(null));
 
@@ -129,7 +134,7 @@ export function Workspace({
   }, [org, me, row.id, update, errorText]);
 
   const ended = useCallback(async () => {
-    const { status: last, streamed: turnMessage } = latest.current;
+    const { status: last, streamed: turnMessage, messages: chat } = latest.current;
     let outcome: Outcome = refused.current
       ? "refused-for-credits"
       : (stopReason.current ?? (last === "error" ? "failed" : "finished"));
@@ -139,10 +144,15 @@ export function Workspace({
     // The SDK chat can go back to idle by itself, its last reply still the earlier request's (BUILD-27).
     const fresh = turnMessage !== startedWith.current;
     let reply: SavedReply = fresh ? { content: turnMessage?.content ?? "", calls: turnMessage?.toolCalls ?? [] } : { content: "", calls: [] };
-    // The chat errored, yet the platform may have finished the turn: its saved reply decides.
+    // Base's hand-over request carries the request it hands over; any other request drops it (BUILD-30).
+    const asked = [...chat].reverse().find((m) => m.role === "user")?.content;
+    const carried = asked === HAND_OVER_REQUEST ? handingOver.current : null;
+    handingOver.current = carried;
+    // The chat errored, or the app changed with no hand-over in the reply: the platform's saved reply decides (BUILD-20, BUILD-29).
     const since = detailRef.current.request?.startedAt;
-    if (outcome === "failed" && since) {
-      const saved = await savedReply(org, me, detailRef.current.sessionId, since).catch(() => null);
+    let saved: SavedReply | null = null;
+    if (since && (outcome === "failed" || (outcome === "finished" && unhanded(readTurn(reply.calls), carried)))) {
+      saved = await savedReply(org, me, detailRef.current.sessionId, since).catch(() => null);
       const archive = saved && readTurn(saved.calls).archive;
       if (saved && archive && !heldArchive(archive, versionsRef.current)) {
         outcome = "finished";
@@ -152,6 +162,7 @@ export function Workspace({
     const endedAt = new Date().toISOString();
 
     let version: Version | null = null;
+    let handOver = false;
     let next: Notice | null = outcome === "finished" ? null : { kind: outcome };
     if (outcome === "finished") {
       const turn = readTurn(reply.calls);
@@ -160,12 +171,11 @@ export function Workspace({
         // A version holds it already: the reply is an earlier request's (BUILD-27).
       } else if (archive) {
         const shared = "artifactId" in archive;
+        handingOver.current = null;
         version = {
           n: detailRef.current.latestVersion + 1,
           at: endedAt,
-          summary: cutSummary(reply.content),
-          files: turn.files,
-          otherFiles: turn.otherFiles,
+          ...changeOf(turn, reply.content, carried),
           artifactId: shared ? archive.artifactId : null,
           preview: shared
             ? preparing()
@@ -179,7 +189,12 @@ export function Workspace({
         // Without ibl.ai's skills the agent builds nothing (spec 007 Edge Cases).
         outcome = "failed";
         next = { kind: "noSkills" };
-      } else if (turn.files.length || turn.otherFiles) next = { kind: "noArchive" };
+      } else if (unhanded(turn, carried)) {
+        // A saved reply means the agent's files are kept: Base asks for the hand-over itself, once (BUILD-30, BUILD-31).
+        handOver = saved !== null && !carried;
+        if (handOver) handingOver.current = changeOf(turn, reply.content, null);
+        else next = { kind: "noArchive" };
+      }
     }
     try {
       if (version) {
@@ -200,6 +215,9 @@ export function Workspace({
     setNotice(next);
     void billing.refetch();
     if (version?.preview.status === "preparing") void prepare(version);
+    // Once this request's end is written, and only into an idle chat.
+    const busy = latest.current.status === "pending" || latest.current.status === "streaming";
+    if (handOver && !next && !busy) send(HAND_OVER_REQUEST);
   }, [org, me, row.id, update, prepare, errorText, billing, t]);
 
   // The chat's turns, as Base's requests: a start, then one end (owner only).
@@ -280,7 +298,6 @@ export function Workspace({
     if (spent >= LIMIT_MS) stop("stopped-at-limit");
   }, [spent, stop]);
 
-  const send = (content: string) => eventBus.emit(RemoteEvents.sendChatMessage, { content, visible: true });
   const retry = () => {
     const last = [...latest.current.messages].reverse().find((m) => m.role === "user");
     if (last?.content) send(last.content);
@@ -363,10 +380,6 @@ export function Workspace({
             firstRequest={firstRequest}
             on402={() => {
               refused.current = true;
-            }}
-            onShowVersion={() => {
-              setView("preview");
-              document.getElementById("panel-preview")?.focus();
             }}
           />
         </section>

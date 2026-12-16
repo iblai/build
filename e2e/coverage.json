@@ -1,7 +1,7 @@
 {
   "version": 2,
   "summary": {
-    "totalCheckpoints": 241,
+    "totalCheckpoints": 248,
     "totalJourneys": 27
   },
   "journeys": [
@@ -178,6 +178,10 @@
           "name": "the description waits in the chat with nothing attached, and one Send starts the build"
         },
         {
+          "id": "PREV-07",
+          "name": "while the first version is prepared, the preview shows the wait, never “No version yet”"
+        },
+        {
           "id": "BUILD-04",
           "name": "while the agent works, the request shows its time and the platform’s balance"
         },
@@ -285,6 +289,18 @@
         {
           "id": "BUILD-27",
           "name": "a request whose reply hands over an archive a version already holds makes no new version"
+        },
+        {
+          "id": "BUILD-29",
+          "name": "a request whose hand-over reached the platform but not the chat becomes a version from the saved reply"
+        },
+        {
+          "id": "BUILD-30",
+          "name": "a request that changed the app and handed nothing over is handed over by Base, once, with its own account"
+        },
+        {
+          "id": "BUILD-31",
+          "name": "with nothing saved, or a hand-over that misses too, Base says so and sends nothing more; Try again asks for the hand-over alone"
         },
         {
           "id": "PREV-06",
@@ -519,7 +535,11 @@
         },
         {
           "id": "BUILD-25",
-          "name": "the version’s file card opens the version in the preview, never an editor in the chat"
+          "name": "no file card for the version’s archive shows in the chat, so nothing there opens an editor"
+        },
+        {
+          "id": "BUILD-28",
+          "name": "the project page never scrolls as a whole; the chat and the preview scroll inside their panes"
         }
       ]
     },
@@ -552,6 +572,14 @@
         {
           "id": "START-05",
           "name": "a description started signed out is back in the box when the visitor returns without signing in"
+        },
+        {
+          "id": "START-06",
+          "name": "from base.iblai.me, an admin whose browser kept no platforms list reaches their platform, never the free plan"
+        },
+        {
+          "id": "START-07",
+          "name": "a platforms list that doesn’t load is named at /start with Try again, never taken for no platform"
         }
       ]
     },

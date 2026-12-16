@@ -6,7 +6,7 @@ import { BUILD_MS, composer, description, readyToSend, startProject, versionRead
 /**
  * Preview journey — the builder checks a ready version the way its users will: at three widths,
  * on any of its pages, reloaded, in a tab of its own, and signed in (spec 001: PREV-01 to
- * PREV-05). One two-page version, built live on the test platform, in one tab.
+ * PREV-05, BUILD-25, BUILD-28). One two-page version, built live on the test platform, in one tab.
  */
 // Every page lives under the platform, named here so the ledger sees the path.
 const appHost = `${root}/platform/${platformKey}`;
@@ -50,12 +50,35 @@ test.describe('preview journey', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 
-  test('BUILD-25 · the version’s file card opens the version in the preview, never an editor in the chat', async () => {
+  test('BUILD-25 · no file card for the version’s archive shows in the chat, so nothing there opens an editor', async () => {
     const chat = page.getByRole('region', { name: 'Chat' });
-    await chat.getByTestId('canvas-open-button').last().click();
-    await page.waitForTimeout(1_000);
+    // The SDK drew the hand-over's card, and Base hides it.
+    const card = chat.getByTestId('canvas-message-preview').last();
+    await expect(card).toBeAttached();
+    await expect(card).toBeHidden();
+    await expect(chat.getByRole('button', { name: 'Open Canvas' })).toHaveCount(0);
     await expect(chat.getByRole('textbox', { name: 'Text editor' })).toHaveCount(0);
-    await expect(pane()).toBeFocused();
+    // The version is the preview's.
+    expect((await frame().getAttribute('src'))!.startsWith(site)).toBe(true);
+  });
+
+  test('BUILD-28 · the project page never scrolls as a whole; the chat and the preview scroll inside their panes', async () => {
+    const chat = page.getByRole('region', { name: 'Chat' });
+    const main = page.locator('#main-content');
+    // Short enough that the conversation runs past the chat: what the page must not scroll for.
+    await page.setViewportSize({ width: 1280, height: 560 });
+    await expect
+      .poll(() => chat.evaluate((region) => [...region.querySelectorAll('*')].some((el) => getComputedStyle(el).overflowY === 'auto' && el.scrollHeight > el.clientHeight + 1)))
+      .toBe(true);
+    expect(await main.evaluate((m) => m.scrollHeight - m.clientHeight)).toBeLessThanOrEqual(0);
+    for (const region of [chat, pane()]) {
+      await region.hover();
+      await page.mouse.wheel(0, 3_000);
+    }
+    await page.waitForTimeout(500);
+    expect(await main.evaluate((m) => m.scrollTop)).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollTop)).toBe(0);
+    await page.setViewportSize({ width: 1280, height: 720 });
   });
 
   test('PREV-02 · one of the version’s pages, or a typed path, opens in the preview', async () => {

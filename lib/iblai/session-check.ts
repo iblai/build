@@ -52,7 +52,8 @@ function storedPlatform(): string {
   return window.localStorage.getItem("tenant") ?? "";
 }
 
-function storedUsername(): string {
+/** The signed-in username (`userData.user_nicename`), or "". */
+export function storedUsername(): string {
   try {
     const name: unknown = JSON.parse(window.localStorage.getItem("userData") ?? "{}")?.user_nicename;
     return typeof name === "string" ? name : "";

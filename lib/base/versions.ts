@@ -54,6 +54,18 @@ export type Turn = { files: string[]; otherFiles: boolean; archive: Archive | nu
 export const heldArchive = (archive: Archive | null, versions: Pick<Version, "artifactId">[]) =>
   archive !== null && "artifactId" in archive && versions.some((v) => v.artifactId === archive.artifactId);
 
+/** What a request changed, as its version records it. */
+export type Change = Pick<Version, "summary" | "files" | "otherFiles">;
+
+/** A turn's change; Base's hand-over request takes the change of the request it hands over (BUILD-30). */
+export const changeOf = (turn: Turn, content: string, carried: Change | null): Change =>
+  carried
+    ? { summary: carried.summary, files: [...new Set([...carried.files, ...turn.files])].sort(), otherFiles: carried.otherFiles || turn.otherFiles }
+    : { summary: cutSummary(content), files: turn.files, otherFiles: turn.otherFiles };
+
+/** A turn that changed the app, or hands over a request that did, and shared no archive (BUILD-29–31). */
+export const unhanded = (turn: Turn, carried: Change | null) => !turn.archive && (turn.files.length > 0 || turn.otherFiles || carried !== null);
+
 const APP = "/workspace/app/";
 const bookkeeping = (path: string) => path === ".base" || path.startsWith(".base/");
 // The fetch, the lay-out (or an older turn's restore) and the hand-over (lib/base/prompts.ts), and deleting the shared archive.

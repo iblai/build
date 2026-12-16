@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cutSummary, heldArchive, preparing, readTurn, saveVersion, versionsOf, type Version } from "../lib/base/versions";
+import { changeOf, cutSummary, heldArchive, preparing, readTurn, saveVersion, unhanded, versionsOf, type Version } from "../lib/base/versions";
 import { fakePlatform } from "./fake-platform";
 
 const fetchSkills = { name: "execute", input: { command: "rm -rf /workspace/.cache/base && git clone --depth 1 https://github.com/iblai/base /workspace/.cache/base" }, result: "Cloning into '/workspace/.cache/base'...\n[new or changed in /workspace: .cache/base/README.md and 40 more. The user cannot see these.]" };
@@ -86,6 +86,30 @@ describe("what a turn did", () => {
     expect(heldArchive({ artifactId: 8 }, versions)).toBe(false);
     expect(heldArchive({ problem: "notShared", detail: "x" }, versions)).toBe(false);
     expect(heldArchive(null, versions)).toBe(false);
+  });
+
+  it("knows a turn that changed the app, or hands over one that did, and shared no archive (BUILD-29–31)", () => {
+    const wrote = { name: "write_file", input: { file_path: "/workspace/app/app/page.tsx", content: "x" } };
+    const changed = { name: "execute", input: { command: "sed -i s/a/b/ app/x.ts" }, result: "[new or changed in /workspace: app/x.ts. The user cannot see these.]" };
+    const carried = { summary: "Added a contact form.", files: ["app/page.tsx"], otherFiles: false };
+    expect(unhanded(readTurn([fetchSkills, layOut, wrote]), null)).toBe(true);
+    expect(unhanded(readTurn([changed]), null)).toBe(true);
+    expect(unhanded(readTurn([fetchSkills, layOut, handOver]), carried)).toBe(true);
+    expect(unhanded(readTurn([wrote, share("Shared /workspace/.cache/out/app.zip with the user as artifact 5 (app.zip)")]), null)).toBe(false);
+    // A hand-over that failed makes a version that says so.
+    expect(unhanded(readTurn([wrote, share("Could not share /workspace/.cache/out/app.zip: no such file in the workspace")]), null)).toBe(false);
+    expect(unhanded(readTurn([wrote, share("Shared /workspace/.cache/out/app.zip — include this link in your answer: [app.zip](https://x)")]), carried)).toBe(false);
+    expect(unhanded(readTurn([fetchSkills, layOut]), null)).toBe(false);
+  });
+
+  it("gives a hand-over's version the change of the request it hands over (BUILD-30)", () => {
+    const own = readTurn([{ name: "write_file", input: { file_path: "/workspace/app/b.ts", content: "x" } }]);
+    expect(changeOf(own, "**Added** b.", null)).toEqual({ summary: "Added b.", files: ["b.ts"], otherFiles: false });
+    const carried = { summary: "Added a and c.", files: ["c.ts", "a.ts"], otherFiles: true };
+    expect(changeOf(own, "Handed the app over.", carried)).toEqual({ summary: "Added a and c.", files: ["a.ts", "b.ts", "c.ts"], otherFiles: true });
+    const quiet = readTurn([fetchSkills, layOut, handOver]);
+    expect(changeOf(quiet, "Handed the app over.", { ...carried, files: ["a.ts", "a.ts"], otherFiles: false })).toEqual({ summary: "Added a and c.", files: ["a.ts"], otherFiles: false });
+    expect(changeOf({ ...quiet, otherFiles: true }, "", { ...carried, otherFiles: false }).otherFiles).toBe(true);
   });
 
   it("cuts a summary on a whole character", () => {

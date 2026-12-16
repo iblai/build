@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ExternalLink, History, LogIn } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { LoadingScreen } from "@/components/loading-screen";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { Hosted } from "@/lib/base/projects";
@@ -61,6 +62,7 @@ export function PreviewPane({
 
   const failure = newer?.preview.status === "failed" ? newer : null;
   const stall = stalled ? (versions.find((v) => v.n === stalled.n && v.preview.status === "preparing") ?? null) : null;
+  const preparing = newer?.preview.status === "preparing" && newer.n !== stall?.n ? newer : null;
 
   // How the builder looks at the ready version: width, page, reloads, and whether it asked to sign in.
   const [width, setWidth] = useState<Width>("desktop");
@@ -101,7 +103,7 @@ export function PreviewPane({
     <div className="flex min-h-0 flex-1 flex-col bg-[var(--sidebar-bg,#fafbfc)]">
       <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--border-color,#e5e7eb)] bg-white/75 px-4 py-2 text-sm backdrop-blur-md md:pr-8">
         {ready ? <span className="font-medium text-gray-900">{t("version", { n: ready.n })}</span> : null}
-        {newer?.preview.status === "preparing" && newer.n !== stall?.n ? <Busy label={t("preparing", { n: newer.n })} /> : null}
+        {preparing ? <Busy label={t("preparing", { n: preparing.n })} /> : null}
         {preview && ready ? (
           <span className="flex min-w-0 items-center gap-1.5 text-gray-500">
             <a href={preview.siteUrl} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 text-[#0058cc] hover:underline">
@@ -200,6 +202,9 @@ export function PreviewPane({
               </div>
             </div>
           </>
+        ) : preparing ? (
+          // Nothing ready and a version on its way: the wait, never "No version yet" (PREV-07).
+          <LoadingScreen className="min-h-0 flex-1" />
         ) : (
           <EmptyState title={t("emptyTitle")} description={t("emptyDescription")} />
         )}

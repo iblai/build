@@ -3,13 +3,16 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useUserPlatformsQuery } from "@iblai/iblai-js/data-layer";
 import { DescriptionBox } from "@/components/landing/description-box";
 import { LoadingScreen } from "@/components/loading-screen";
 import { Glow } from "@/components/glow";
+import { PlatformsFailed, useSessionHolds } from "@/components/platform/platform-gate";
 import { buttonVariants } from "@/components/ui/button";
 import config from "@/lib/iblai/config";
 import { loginReturnUrl } from "@/lib/iblai/auth-utils";
-import { readTenants } from "@/lib/iblai/tenant";
+import { storedUsername } from "@/lib/iblai/session-check";
+import { platformsRead, readTenants, type TenantEntry } from "@/lib/iblai/tenant";
 import { saveDraft, takeDraft } from "@/lib/base/draft";
 import { freePlanUrl, startRoute, type StartRoute } from "@/lib/base/start";
 
@@ -32,13 +35,29 @@ function Start() {
   const expected = useSearchParams().get("draft") === "1";
   const draft = useRef<string | null>(null);
   const [route, setRoute] = useState<StartRoute | null>(null);
+  // Read on arrival, never the stored list: a sign-in empties it, and from base.iblai.me the SDK doesn't refill it (START-06).
+  const [username] = useState(storedUsername);
+  const [openedAt] = useState(Date.now);
+  const list = useUserPlatformsQuery({ username }, { skip: !username, refetchOnMountOrArgChange: true });
+  const read = platformsRead(list, useSessionHolds(list.error), false);
+  const fresh = read.status === "answered" && (list.fulfilledTimeStamp ?? 0) >= openedAt;
+  const tenants: TenantEntry[] | null = !username
+    ? readTenants()
+    : fresh
+      ? (list.data ?? []).map(({ key, is_admin, platform_name }) => ({ key, is_admin, platform_name }))
+      : null;
+  const decided = useRef<TenantEntry[]>([]);
 
   // Read once: the description starts one project at most.
   useEffect(() => {
     draft.current = takeDraft();
-    setRoute(startRoute(readTenants(), draft.current, expected));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (route || !tenants) return;
+    decided.current = tenants;
+    setRoute(startRoute(tenants, draft.current, expected));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, tenants]);
 
   /** On to the platform's projects page, which starts the project when a description came along. */
   const go = (key: string) => {
@@ -50,6 +69,10 @@ function Start() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route]);
 
+  // A list that didn't load is named, never taken for no platform (START-07).
+  if (!route && (read.status === "failed" || (read.status === "refused" && read.sessionHolds))) {
+    return <PlatformsFailed title={t("title")} error={list.error} onRetry={() => void list.refetch()} />;
+  }
   if (!route || route.kind === "go") return <LoadingScreen />;
   return (
     <div className="relative isolate flex min-h-dvh flex-col bg-[var(--sidebar-bg,#fafbfc)]">
@@ -64,7 +87,7 @@ function Start() {
             <DescriptionBox
               onStart={(text) => {
                 draft.current = text;
-                setRoute(startRoute(readTenants(), text, false));
+                setRoute(startRoute(decided.current, text, false));
               }}
             />
           </>

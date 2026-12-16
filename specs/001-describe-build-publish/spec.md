@@ -23,6 +23,14 @@
 - Q: When Base can't read one owner's records, should the whole list fail? → A: No. Every other project is listed as usual, and that owner's projects say why, in Base's words.
 - Q: A step of a version's preparation can't reach the platform. Must the builder reopen the project to go on? → A: No. The preview says the version isn't ready yet and why, with Try again, which prepares it again.
 
+### Session 2026-12-17
+
+- Q: Each reply that hands over a version shows the version's archive as a file card in the chat. Keep it? → A (maintainer): No. Base hides the card in its own chat, without asking the SDK for a switch; versions open from the preview and the version list (BUILD-25).
+- Q: A project's page scrolls as a whole, far below the composer. What should scroll? → A (maintainer): Only the chat and the preview, each inside its pane; the page never does (BUILD-28).
+- Q: `/start` offered a free platform to an admin of one: it read the list of platforms the browser kept, which a sign-in empties. What decides? → A: The list the platform answers when `/start` opens; one that doesn't load is named with Try again, never taken for no platform (START-06, START-07).
+- Q: While a version is prepared and none is ready, the preview said "No version yet" under its own spinner. What shows there? → A (maintainer): The wait, as above it; "No version yet" only when no version is on its way (PREV-07).
+- Q: A request that changed the app can end with no version handed over, and Try again redid the whole request. What should Base do? → A (maintainer): Recover the version the platform saved, if any; otherwise hand it over automatically, with no click. The notice and its Try again stay for a request the platform saved nothing of, and for a hand-over that misses too (BUILD-29–31).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Build an app by describing it (Priority: P1)
@@ -68,9 +76,13 @@ projects list.
 22. **BUILD-22** — **Given** a project, on a platform Base set up before or now, **When** the builder opens its chat, **Then** the chat names the agent "Base", never an internal name. _[Q1/BUILD-2]_
 23. **BUILD-23** — **Given** Base's instructions to its agent, **When** the agent hands a version over, **Then** it shares the file Base's hand-over command just named, a plain name new to the request (`app-<time>.zip`) built without code the platform could change, so the chat shows a file name, never a piece of code. _[Q1/BUILD-3]_
 24. **BUILD-24** — **Given** a 412 px wide phone, **When** the builder opens a project's chat, **Then** the chat's frame starts and ends on the same lines as the project's title. _[Q1/BUILD-4]_
-25. **BUILD-25** — **Given** a version's file card in the chat, **When** the builder opens it, **Then** the version shows in the preview (the Preview view on a phone), and no editor opens in the chat. _[Q1/BUILD-5]_
+25. **BUILD-25** — **Given** a request that hands over a version, **When** its reply shows in the chat, **Then** no file card for the version's archive shows with it, so nothing in the chat opens an editor; the version opens in the preview and the version list. _[Q1/BUILD-5]_
 26. **BUILD-26** — **Given** a project with two versions, **When** version 1's archive is read (to prepare it, publish it or list its pages), **Then** it is still version 1's app: each request hands over a new archive, which no later one replaces.
 27. **BUILD-27** — **Given** a project with a version, **When** a request ends with no new reply, or with a reply that hands over an archive a version already holds, **Then** no version is made of it.
+28. **BUILD-28** — **Given** a project whose conversation is longer than the chat, **When** the builder scrolls anywhere on its page, **Then** only the chat or the preview scrolls, inside its own pane; the page itself never scrolls, and nothing waits below the composer.
+29. **BUILD-29** — **Given** a request that changed the app, **When** it ends with no hand-over in the chat's reply but one in the reply the platform saved, **Then** the version appears from the saved reply, and no notice shows.
+30. **BUILD-30** — **Given** a request that changed the app and that the platform saved, **When** it ends with no hand-over anywhere, **Then** Base asks the agent in the chat, once, to hand the app over, and the version that comes carries the first request's account and changed files.
+31. **BUILD-31** — **Given** a request that changed the app, **When** the platform saved nothing of it, or Base's hand-over request hands nothing over either, **Then** the chat says the agent couldn't hand the version over, with Try again, and Base sends nothing more by itself; after a missed hand-over, Try again asks for the hand-over again, not the whole request.
 
 ---
 
@@ -157,6 +169,7 @@ refresh, open the version in a new tab, and sign in to it from the preview.
 4. **PREV-04** — **Given** a ready version, **When** the builder opens it in a new tab, **Then** it opens at the project's preview address, and wherever Base shows that address it says that anyone with it can open it.
 5. **PREV-05** — **Given** an app with sign-in, **When** the builder signs in to it from the preview, **Then** the version opens in its own tab, where sign-in works and comes back signed in. _[Q1/OK-7]_
 6. **PREV-06** — **Given** a version being prepared, **When** a step of its preparation can't reach the platform, **Then** the preview says the version isn't ready yet and why, in Base's words, with Try again, which prepares it again; a refusal the platform gave only as a code is worded too.
+7. **PREV-07** — **Given** a project whose first version is being prepared, **When** its page shows, **Then** the preview shows the wait where the version will be, never "No version yet", and the version replaces it once ready.
 
 ---
 
@@ -180,6 +193,8 @@ platform admin's account, and find the description waiting in a new project.
 3. **START-03** — **Given** a signed-in user who is an admin of more than one platform, **When** they arrive with a description, **Then** Base asks which platform to build on before creating the project, and never offers `main`.
 4. **START-04** — **Given** a signed-in user who is an admin of no platform other than `main`, **When** they arrive, **Then** Base explains that building needs a platform where they are an admin and offers to create one on the free plan, asking them to use their sign-in email at checkout; nothing is built on `main`.
 5. **START-05** — **Given** a signed-out visitor who started with a description and came back without signing in, **When** base.iblai.me loads, **Then** the box holds that description, so nothing is built from text they cannot see. _[Q1/LAND-1]_
+6. **START-06** — **Given** a signed-in admin of a platform whose browser kept no list of their platforms, as a sign-in leaves it, **When** they go from base.iblai.me to `/start`, **Then** Base reads their platforms from the platform and goes on as START-03 or to their one platform, never offering to create one.
+7. **START-07** — **Given** a signed-in user at `/start`, **When** the platform doesn't answer the list of their platforms, **Then** Base names the failure in its own words with Try again and offers no platform to create, and once the platform answers, Try again goes on from the list it reads.
 
 ---
 
@@ -195,6 +210,7 @@ platform admin's account, and find the description waiting in a new project.
 - Two of a builder's records are written at the same moment, from two tabs or two browsers: both are kept. The platform merges writes to a builder's records without a lock, so one can undo the other: Base's writes in one browser take turns, and Base reads each record back a few seconds after writing it and writes it again if it was undone (PROJ-09, PROJ-17); one still undone after three tries is named on its project (PROJ-18).
 - The connection drops while the agent works: Base says so with a retry, and on reconnecting shows the request as it stands.
 - The chat goes back to idle by itself, with no new reply (its connection renewed, its session replaced): Base makes no version of it (BUILD-27).
+- The agent changes the app and hands nothing over: Base takes the version from the reply the platform saved, or asks the agent once for the hand-over; when the platform saved nothing of the request, its changes may be lost, so Base asks for nothing and says so (BUILD-29–31).
 - A step of a version's preparation can't reach the platform: the version stays on its way, and the preview says so with Try again (PREV-06); opening the project again prepares it too.
 - The page is reloaded while a version is being prepared: the preview shows the last ready version and still marks the newer one as on its way.
 - The agent's machine was not available for a request: the request ends without a version, and Base says the agent could not build this time, with a retry.
@@ -210,7 +226,7 @@ platform admin's account, and find the description waiting in a new project.
 - **FR-001**: Base MUST let an admin of a platform start a project by describing an app in plain words; the project is named after the description.
 - **FR-002**: Base MUST run each request through its agent on the builder's platform, one request at a time per project, with any number of a builder's projects building at once, and show the agent's work in the chat as it happens: what it reads, writes and runs.
 - **FR-003**: While the agent works, Base MUST show how long it has worked and the platform's credit balance; before a builder's first request on a platform, Base MUST say that building uses the platform's credits.
-- **FR-004**: Each finished request that changed the app MUST become the project's next version, numbered in order, with the agent's account of what it built and the list of files it changed ("and other files" when a command changed files it does not name).
+- **FR-004**: Each finished request that changed the app MUST become the project's next version, numbered in order, with the agent's account of what it built and the list of files it changed ("and other files" when a command changed files it does not name). One the agent didn't hand over MUST be recovered or asked for as in BUILD-29–31.
 - **FR-005**: Base MUST prepare every version at the project's preview address and show it in the preview once ready, keeping the last ready version in view until then.
 - **FR-006**: A version whose app fails to build MUST be marked failed, with the reason in plain words and one action that asks the agent to fix that error.
 - **FR-007**: Base MUST let the builder stop the agent; the request ends at the agent's next step without a new version, and Base shows it stopping until then.
@@ -243,7 +259,7 @@ platform admin's account, and find the description waiting in a new project.
 - **FR-022**: Every page and request MUST be scoped to the platform in the URL; a builder who is an admin of several platforms switches between them, and nothing is built on `main`.
 - **FR-023**: Only admins of the platform see its projects, and only the admin who started a project sends requests to it, publishes it and takes it down; the platform refuses everyone else. Base tells a member that building there needs an admin, and shows another admin the project read-only with who can continue it.
 - **FR-024**: A signed-out visitor MUST see what Base does and a description box; a description typed before sign-in MUST be waiting in a new project when sign-in finishes in the same tab, started with one action.
-- **FR-025**: A user who is an admin of no platform other than `main` MUST be told that building needs a platform of their own, and offered one on the free plan with a reminder to use their sign-in email at checkout.
+- **FR-025**: A user who is an admin of no platform other than `main` MUST be told that building needs a platform of their own, and offered one on the free plan with a reminder to use their sign-in email at checkout. Whether they are is the platform's answer when they arrive, never a list the browser kept (START-06).
 - **FR-026**: Everything Base shows MUST hold after a reload: projects, versions, chats, publish state and work in progress come from the platform, never from the browser.
 
 **Everywhere**

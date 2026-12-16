@@ -40,6 +40,7 @@ journeys again) are driven at 412 px: the window resized, `innerWidth` read.
 | BUILD-05 | build | the first build on a platform sets Base up there and checks its machine | `journeys/build.journey.spec.ts` |
 | BUILD-06 | build | before the first request, Base says building uses the platform’s credits | `journeys/build.journey.spec.ts` |
 | BUILD-01 | build | the description waits in the chat with nothing attached, and one Send starts the build | `journeys/build.journey.spec.ts` |
+| PREV-07 | build | while the first version is prepared, the preview shows the wait, never “No version yet” | `journeys/build.journey.spec.ts` |
 | BUILD-04 | build | while the agent works, the request shows its time and the platform’s balance | `journeys/build.journey.spec.ts` |
 | BUILD-02 | build | a finished request becomes a version the preview shows, and a screen reader hears it | `journeys/build.journey.spec.ts` |
 | SEED-02 | build | the agent fetched ibl.ai’s base skills and built the app from them (spec 007) | `journeys/build.journey.spec.ts` |
@@ -62,6 +63,9 @@ journeys again) are driven at 412 px: the window resized, `innerWidth` read.
 | BUILD-08 | build-failures | a request that fails on the platform is named, and Try again sends it again | `journeys/build-failures.journey.spec.ts` |
 | BUILD-20 | build-failures | a request whose chat errors after the agent finished still becomes a version, as the platform saved it | `journeys/build-failures.journey.spec.ts` |
 | BUILD-27 | build-failures | a request whose reply hands over an archive a version already holds makes no new version | `journeys/build-failures.journey.spec.ts` |
+| BUILD-29 | build-failures | a request whose hand-over reached the platform but not the chat becomes a version from the saved reply | `journeys/build-failures.journey.spec.ts` |
+| BUILD-30 | build-failures | a request that changed the app and handed nothing over is handed over by Base, once, with its own account | `journeys/build-failures.journey.spec.ts` |
+| BUILD-31 | build-failures | with nothing saved, or a hand-over that misses too, Base says so and sends nothing more; Try again asks for the hand-over alone | `journeys/build-failures.journey.spec.ts` |
 | PREV-06 | build-failures | a preview step that can’t reach the platform says so with Try again, which prepares the version again | `journeys/build-failures.journey.spec.ts` |
 | BUILD-09 | build-failures | a version that does not build is marked failed with the build’s last lines, and Fix it asks the agent | `journeys/build-failures.journey.spec.ts` |
 | BUILD-10 | build-failures | stopping the agent shows it stopping, ends the request without a version, and keeps the preview | `journeys/build-failures.journey.spec.ts` |
@@ -106,7 +110,8 @@ journeys again) are driven at 412 px: the window resized, `innerWidth` read.
 | PROJ-17 | projects | a change another write undid on the platform is written again, and nothing goes wrong | `journeys/projects.journey.spec.ts` |
 | PROJ-18 | projects | a change the platform keeps undoing is named on its project | `journeys/projects.journey.spec.ts` |
 | PREV-01 | preview | the preview redraws at desktop, tablet and phone width, the picked one marked | `journeys/preview.journey.spec.ts` |
-| BUILD-25 | preview | the version’s file card opens the version in the preview, never an editor in the chat | `journeys/preview.journey.spec.ts` |
+| BUILD-25 | preview | no file card for the version’s archive shows in the chat, so nothing there opens an editor | `journeys/preview.journey.spec.ts` |
+| BUILD-28 | preview | the project page never scrolls as a whole; the chat and the preview scroll inside their panes | `journeys/preview.journey.spec.ts` |
 | PREV-02 | preview | one of the version’s pages, or a typed path, opens in the preview | `journeys/preview.journey.spec.ts` |
 | PREV-03 | preview | Refresh reloads the same page of the same version | `journeys/preview.journey.spec.ts` |
 | PREV-04 | preview | the version opens in a new tab at the project’s preview address, which anyone with it can open | `journeys/preview.journey.spec.ts` |
@@ -116,6 +121,8 @@ journeys again) are driven at 412 px: the window resized, `innerWidth` read.
 | START-03 | start | an admin of several platforms chooses where to build before the project starts, and is never offered main | `journeys/start.journey.spec.ts` |
 | START-04 | start | with no platform but main, Base offers a free platform, asks for the sign-in email at checkout, and builds nothing | `journeys/start.journey.spec.ts` |
 | START-05 | start | a description started signed out is back in the box when the visitor returns without signing in | `journeys/start.journey.spec.ts` |
+| START-06 | start | from base.iblai.me, an admin whose browser kept no platforms list reaches their platform, never the free plan | `journeys/start.journey.spec.ts` |
+| START-07 | start | a platforms list that doesn’t load is named at /start with Try again, never taken for no platform | `journeys/start.journey.spec.ts` |
 | HOME-01 | home | Home greets the builder by first name with the description box | `journeys/home.journey.spec.ts` |
 | HOME-02 | home | an account with no name is greeted without one, never by username or email | `journeys/home.journey.spec.ts` |
 | HOME-03 | home | a description typed on Home starts a project as the Projects page did | `journeys/home.journey.spec.ts` |

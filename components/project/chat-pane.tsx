@@ -36,7 +36,6 @@ export function ChatPane({
   owner,
   firstRequest,
   on402,
-  onShowVersion,
 }: {
   org: string;
   me: string;
@@ -47,8 +46,6 @@ export function ChatPane({
   /** The description, until the project's first request goes. */
   firstRequest: string | null;
   on402: () => void;
-  /** The chat's file card opens the version in the preview, never the SDK's canvas. */
-  onShowVersion: () => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -114,14 +111,9 @@ export function ChatPane({
 
   if (!seeded || params.get("session") !== sessionId) return null;
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col px-4 md:pr-0 md:pl-8"
-      onClickCapture={(event) => {
-        if (!(event.target as Element).closest('[data-testid="canvas-open-button"]')) return;
-        event.stopPropagation();
-        onShowVersion();
-      }}
-    >
+    // No file card for a version's archive: versions open in the preview (BUILD-25). The clip keeps the
+    // SDK's hidden status line, placed under the whole conversation, from scrolling the page (BUILD-28).
+    <div className="flex min-h-0 flex-1 flex-col overflow-clip px-4 md:pr-0 md:pl-8 [&_[data-testid=canvas-message-preview]]:hidden">
       <Chat
         key={sessionId}
         isPreviewMode={!owner}

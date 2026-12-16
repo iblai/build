@@ -7,6 +7,7 @@ import {
   ARCHIVE_CAP,
   CONTINUE_REQUEST,
   HAND_OVER_DIR,
+  HAND_OVER_REQUEST,
   MACHINE_CHECK,
   SKILLS_DIR,
   SKILLS_REPO,
@@ -207,5 +208,14 @@ describe("the agent's instructions", () => {
       "Version 2 did not build on hosting: it took longer than 15 minutes\n\nFix the cause in the app's files, then hand the app over again.",
     );
     expect(CONTINUE_REQUEST).toMatch(/carry on/i);
+  });
+
+  it("ask for the hand-over alone when a request changed the app and shared nothing (BUILD-30)", () => {
+    // Sent as a chat message, so the platform's brace rewrite would reach it too.
+    expect(HAND_OVER_REQUEST).not.toMatch(/[{}]/);
+    expect(HAND_OVER_REQUEST).toContain("share_files");
+    expect(HAND_OVER_REQUEST).toMatch(/steps 1 and 2/);
+    expect(HAND_OVER_REQUEST).toMatch(/step 5/);
+    expect(HAND_OVER_REQUEST).not.toBe(CONTINUE_REQUEST);
   });
 });
