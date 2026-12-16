@@ -3,11 +3,12 @@
 ## Prerequisites
 
 - `iblai.env` and `.env.local` connected to the test platform; `pnpm e2e:accounts` has made the
-  admin, second admin and member (password accounts, no emailed codes).
+  admin, second admin and member (password accounts, no emailed codes), each in its own Chrome
+  profile, signed in by hand (constitution V).
 - For the touch test of SWITCH-02 with a real chooser: one password account that administers two
-  platforms (the e2e accounts are on one platform plus `main`, research.md R8).
-- Credits are never spent: refusals are dispatched as `creditsexhausted` or answered with a routed
-  402.
+  platforms (the e2e accounts are on one platform plus `main`, research.md R8), in its own profile.
+- Credits are never spent: refusals are dispatched as `creditsexhausted` or answered with a 402 by
+  a `window.fetch` patch in the page.
 
 ## Automated
 
@@ -15,11 +16,14 @@
 pnpm typecheck
 rtk proxy ./node_modules/.bin/oxlint --max-warnings 0
 pnpm test                                  # __tests__/platform-switch, credits, dm
-pnpm test:e2e -- e2e/journeys/switch.journey.spec.ts e2e/journeys/credits.journey.spec.ts
 pnpm e2e:coverage                          # ≥ 95 %, ledger includes every SWITCH-*/CRED-* ID
 ```
 
-## Touch test (headless Chrome, `npx @playwright/cli@latest`, one command at a time)
+Nothing runs the journeys (constitution V): a Chrome pass drives every SWITCH-* and CRED-*
+checkpoint, following its test in `e2e/journeys/switch.journey.spec.ts` or
+`e2e/journeys/credits.journey.spec.ts` (quickstart 001, "The Chrome pass").
+
+## Touch test (through `claude --chrome`, one action at a time)
 
 1. Admin on platform A Home → profile menu → **Organizations**: a tab opens on the chooser; pick B →
    the first tab shows B's Home, B in the top bar (SWITCH-01/02).

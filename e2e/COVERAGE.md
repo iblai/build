@@ -7,12 +7,13 @@ pages and routes it visits. `pnpm e2e:coverage` checks the two against the specs
 and the app, then approximates coverage from the journeys — an app file counts
 when a journey visits a page that imports it — and fails under 95%. Not counted:
 `components/ui/**` (shadcn primitives, reached through the components that use
-them). Member journeys (M*) sign in as the member test account, the rest as the
-admin; every page lives under `/platform/<key>/`, the key `pnpm e2e:accounts`
-writes with the accounts; it creates them all, and `pnpm test:e2e` creates them itself
-when they are missing. The default run is Chrome desktop + a phone (the `mobile`
-project, a Pixel 7 viewport: the mobile journey, and the switch and credits
-and session journeys again at 412 px); `pnpm test:e2e:all` adds Firefox and WebKit.
+them). Nothing runs these tests (constitution V): each is the written steps of
+its checkpoint, which a Claude-driven Chrome pass drives (`/iblai-vibe-ops-test`
+→ "Touch test in the browser"). Member checkpoints (M*) are driven in the member
+test account's Chrome profile, the rest in the admin's; every page lives under
+`/platform/<key>/`, the key `pnpm e2e:accounts` writes with the accounts. The
+phone checkpoints (the mobile journey, and the switch, credits and session
+journeys again) are driven at 412 px: the window resized, `innerWidth` read.
 
 | # | Journey | Checkpoint | Spec |
 |---|---|---|---|

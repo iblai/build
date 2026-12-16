@@ -9,20 +9,9 @@ dotenv.config({
 const APP_HOST = process.env.APP_HOST || 'http://localhost:3000';
 
 /**
- * Playwright configuration.
- *
- * Auth setup runs once per browser (setup projects), saves storage state,
- * then journey tests inherit the pre-authenticated state.
- *
- * To run tests:
- *   pnpm test:e2e              # headless: Chrome desktop + a phone (chromium, mobile);
- *                              # stops when no server answers, creates the test accounts when missing
- *   pnpm e2e:coverage          # the checkpoint ledger + approximate coverage from the journeys
- *   pnpm test:e2e:all          # every browser; --project=<name> on either adds one
- *   pnpm test:e2e:ui           # interactive UI
- *   pnpm test:e2e:headed       # headed, waiting for a person on any sign-in the login page holds
- *
- * Edit e2e/.env.development to configure APP_HOST, credentials and E2E_PROXY.
+ * Nothing runs these journeys (constitution 2.0.0, V): they are the written steps and
+ * expectations of a Claude-driven Chrome pass, and `pnpm e2e:coverage` reads them as the ledger.
+ * The projects below record how they were run until 2026-12-16.
  */
 // E2E_PROXY, e.g. socks5://localhost:1080 (the ibl.ai VPN): Chrome and Firefox reach the platform through it; the app stays direct.
 const proxy = process.env.E2E_PROXY ? { server: process.env.E2E_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;

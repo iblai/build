@@ -2,8 +2,8 @@
 
 **Pass**: Q[N] · **Date**: [YYYY-MM-DD] · **Build**: [repo@commit, or the address and version tested]
 
-**How**: [live in headless Chrome, or a report filed as given; the roles, widths, languages and
-states covered]
+**How**: [live in Chrome through `claude --chrome`, or a report filed as given; the roles, widths,
+languages and states covered]
 
 **Source**: [where the raw report and its screenshots are kept, outside this repository]
 

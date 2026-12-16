@@ -9,7 +9,11 @@ has exactly one e2e test titled after it.
    `/iblai-vibe-connect` from this folder, which writes `iblai.env` and `.env.local`.
 2. Credits on that platform.
 3. Two test accounts on it, an admin and a member: `pnpm e2e:accounts`.
-4. Agents' machines on that platform: the first implementation task's probe (R-B0). If it fails,
+4. Google Chrome with one profile per test account, each with the Claude in Chrome extension and
+   signed in to claude.ai, and a Claude Code session started with `claude --chrome`. The sign-in
+   app's bot check refuses a sign-in sent by automation, so you sign each profile in to Base by
+   hand (constitution V).
+5. Agents' machines on that platform: the first implementation task's probe (R-B0). If it fails,
    stop here; the feature waits on the platform.
 
 ## Run it
@@ -39,18 +43,37 @@ pnpm dev                      # http://localhost:3000
 ```bash
 pnpm typecheck && pnpm lint && pnpm test   # unit tests, ≥ 95 % lines on changed files
 pnpm build
-pnpm test:e2e                              # the journeys, as the admin and the member
 pnpm e2e:coverage                          # ≥ 95 % of app lines, ≥ 6 checkpoints per 1,000
 pnpm qa:check                              # every QA finding answered
 ```
 
-Then the whole-app touch test, driven live through `npx @playwright/cli@latest` (headless
-Chrome), one command at a time, at desktop width and at 412 px.
+## The Chrome pass
+
+Claude drives the running build live in Chrome through `claude --chrome`
+(`/iblai-vibe-ops-test`, "Touch test in the browser"), one action at a time; nothing runs
+Playwright (constitution V):
+
+1. Every checkpoint the change touches, in full, following its test in `e2e/journeys/` as the
+   written steps and expectations. A request a step routes (`page.route`, `route.fulfill`) is
+   answered by a `window.fetch` patch in the page, and a socket it routes (`routeWebSocket`) by a
+   `WebSocket` patch set before the socket opens; a stub the page can't take leaves its checkpoint
+   not driven, and the report says so. A fixture's platform call is made from a script that
+   prints no token.
+2. Every sidebar page as the admin and as the member, and the landing page signed out, with the
+   console and the network read.
+3. The phone: the window resized to 412 pixels, `innerWidth` read and reported.
+4. The sweep: on a freshly loaded page of the test platform in the admin's profile, `e2e/sweep.mjs`
+   through the JavaScript tool lists the account's `E2E …` projects with their hosting and
+   records; `(true)` on its last line removes them, on the maintainer's word.
+
+Before the first action in each profile, read the account the app shows: it must be the e2e
+account that profile is for. A pass over every checkpoint runs when the maintainer asks.
 
 ## What "done" names
 
-The announcement names the e2e run it relies on (build, browser, counts) and the platform's
-probe result. A green build without that run is not done.
+The announcement names the Chrome pass it relies on (the build, the checkpoints driven, the pages
+opened and the findings) and the platform's probe result. A green build without that pass is not
+done.
 
 ## Runs
 

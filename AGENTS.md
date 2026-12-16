@@ -73,11 +73,14 @@ Rules that never change: SDK components → shadcn/ui → custom, in that order;
 `pnpm install --ignore-scripts`; lowercase project names; ask for a real
 agent UUID, never invent one; never print a token; never ask for a password;
 before saying "done", run `/iblai-vibe-ops-test` — build, tests, `pnpm e2e:coverage`
-at or above 95%, and its touch test in a real browser (Claude in Chrome, or the
-`chrome-devtools` server in `.mcp.json`); no browser tool → say so, never call it tested.
+at or above 95%, and its touch test in a real browser (Claude in Chrome in Claude
+Code, in the Chrome profile kept for tests; the `chrome-devtools` server in Codex
+and Cursor); no browser tool → say so, never call it tested.
 Journeys are exhaustive: every page, route, control and state you add gets a
 checkpoint titled `<ID> · …` in `e2e/journeys/` and `e2e/coverage.json`;
 `pnpm e2e:coverage` fails below 95% of app lines or six checkpoints per 1,000.
+Nothing runs the journeys: they are the written steps the touch test drives in
+Chrome (constitution V).
 
 ## Component Priority
 
@@ -112,7 +115,7 @@ components), the wiring in BRAND.md.
 | `lib/base/` | Base's platform work: `dm.ts` (the one DM client, every failure a `kind`), `setup.ts`, `projects.ts`, `versions.ts`, `turn.ts`, `artifacts.ts`, `hosting.ts`, `pipeline.ts` (a version into the preview), `publish.ts`, `pages.ts`, `request.ts`, `prompts.ts`, `names.ts` |
 | `lib/iblai/` | `config.ts` (env), `tenant.ts` (`resolveAppTenant`, `buildablePlatforms`), `metadata.ts` (`useOrgSettings`), `auth-utils.ts` |
 | `providers/iblai-providers.tsx`, `store/iblai-store.ts` | SDK providers; public routes are `/` and `/sso-login*`; the store's slice keys are fixed by the SDK |
-| `e2e/` | Playwright journeys, one checkpoint per page, control and state; `COVERAGE.md` + `coverage.json`, checked by `pnpm e2e:coverage` |
+| `e2e/` | Playwright journeys, one checkpoint per page, control and state: the written steps of the Chrome pass, never run; `COVERAGE.md` + `coverage.json`, checked by `pnpm e2e:coverage`; `sweep.mjs`, run in an E2E account's tab |
 
 ## Invariants (and why)
 
@@ -171,8 +174,6 @@ pnpm dev             # Dev server (localhost:3000)
 pnpm build           # Production build
 pnpm typecheck       # Type-check
 pnpm test            # Vitest
-pnpm test:e2e        # Playwright: Chrome desktop + a phone, as the two test accounts it creates
-pnpm test:e2e:all    # Playwright: every browser
 pnpm e2e:coverage    # Ledger check + approximate e2e coverage from the journeys (≥ 95%)
 pnpm e2e:accounts    # Create the two test accounts ahead of time
 ```

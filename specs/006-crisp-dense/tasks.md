@@ -47,6 +47,7 @@ Tests: the constitution asks for them (V, VII): unit tests for the pure helpers,
 - [X] T018 Update what this reverses: spec 003 LOOK-14 (glow on every page → Home and landing), spec 005 POLISH-05 (header ≥ 20 px stays true), LOOK-10/13 header locators, in `e2e/journeys/look.journey.spec.ts`, `e2e/journeys/polish.journey.spec.ts`; note the reversal in `specs/003-polished-look/spec.md`
 - [X] T019 Gates: `pnpm typecheck`, `pnpm test`, oxlint (`rtk proxy`), `pnpm e2e:coverage`, Prettier on changed files only (the repo has no formatter configured: no Prettier config, dependency or script, so none was run)
 - [ ] T020 Run the dense, polish, logo, settings and look journeys on Chrome; "after" screenshots into `/tmp/base-006/after/`; give the maintainer the URLs (SC-004)
+  - 2026-12-17: since constitution 2.0.0 the journeys are driven in a Chrome pass through `claude --chrome`, not run.
 - [x] T021 Give the dense journey's tests a minute and a half: under a full run's load the project list took over 30 s to show its first row (`e2e/journeys/dense.journey.spec.ts`) per DENSE-02 (fails live: timed out on 2026-12-08) Done: DENSE-01 to DENSE-12 passed live in the run of 2026-12-09.
 
 ## Dependencies

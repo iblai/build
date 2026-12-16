@@ -43,7 +43,7 @@ User mode was bounced home instead of reaching Billing (T037). Both are gaps #32
 
 **Storage**: the platform (billing info through the SDK); the SDK's own session keys; one per-tab `sessionStorage` switch mark (research.md R3)
 
-**Testing**: Vitest (`__tests__/`), Playwright journeys (`e2e/journeys/`, ledger `e2e/coverage.json`), `pnpm e2e:coverage` ≥ 95 %, touch test through `npx @playwright/cli@latest`
+**Testing**: Vitest (`__tests__/`), Playwright journey files (`e2e/journeys/`, ledger `e2e/coverage.json`) as the written steps of a Claude-driven Chrome pass through `claude --chrome`, never run (constitution 2.0.0, V), `pnpm e2e:coverage` ≥ 95 %
 
 **Target Platform**: web (base.iblai.me), Chrome for tests; the desktop shell's in-place chooser is the SDK's
 

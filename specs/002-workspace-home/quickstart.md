@@ -3,7 +3,7 @@
 ## Prerequisites
 
 `pnpm install --ignore-scripts`; `e2e/.env.development` from `pnpm e2e:accounts` (an admin and a
-member of the test platform).
+member of the test platform), each in its own Chrome profile, signed in by hand (constitution V).
 
 ## Gates
 
@@ -27,12 +27,14 @@ pnpm qa:check
 | `e2e/journeys/connectors.journey.spec.ts` | CONN-01–09 | admin, member |
 | `e2e/journeys/automations.journey.spec.ts` | AUTO-01–06 | admin, member |
 
-Expected: every checkpoint passes on chromium and the phone project; anything an admin creates
-(a key, a task, a connector) is removed by its journey; projects carry `E2E` in their names for
-`pnpm e2e:sweep`.
+Nothing runs these files (constitution V): a Chrome pass drives each checkpoint by its test, in
+the profile of the account named, the phone ones at 412 px (quickstart 001, "The Chrome pass").
+Expected: every checkpoint passes; anything an admin creates (a key, a task, a connector) is
+removed as its journey removes it; projects carry `E2E` in their names for the sweep
+(`e2e/sweep.mjs`).
 
 ## Touch test
 
-Headless Chrome through `npx @playwright/cli@latest`: Home, a template to version 1, Search,
-Projects' two tabs, each Settings section, Connectors, Automations, onboarding on a reset account;
-412 px for each.
+Through `claude --chrome`, in the admin's profile, one action at a time: Home, a template to
+version 1, Search, Projects' two tabs, each Settings section, Connectors, Automations, onboarding
+on a reset account; 412 px for each.

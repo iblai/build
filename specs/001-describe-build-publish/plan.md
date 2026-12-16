@@ -40,10 +40,11 @@ versions), organization metadata `apps.base` (Base's agent), chat sessions (requ
 (version archives), hosting projects (preview and published apps); see
 [data-model.md](./data-model.md)
 
-**Testing**: Vitest 4 (`__tests__/`, ≥ 95 % lines on changed files), Playwright 1.64 journeys
-(`e2e/journeys/`, one test per spec journey ID), `pnpm e2e:coverage` (≥ 95 %, ≥ 6 checkpoints per
-1,000 app lines), `pnpm qa:check`, and a live touch test through `npx @playwright/cli@latest`
-(headless Chrome); see [quickstart.md](./quickstart.md)
+**Testing**: Vitest 4 (`__tests__/`, ≥ 95 % lines on changed files), Playwright 1.64 journey
+files (`e2e/journeys/`, one test per spec journey ID) as the written steps of a Claude-driven
+Chrome pass through `claude --chrome`, never run (constitution 2.0.0, V), `pnpm e2e:coverage`
+(≥ 95 %, ≥ 6 checkpoints per 1,000 app lines) and `pnpm qa:check`; see
+[quickstart.md](./quickstart.md)
 
 **Target Platform**: modern browsers; Base deployed to base.iblai.me with `/iblai-vibe-ops-deploy`
 

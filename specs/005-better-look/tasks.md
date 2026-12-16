@@ -44,6 +44,7 @@ Tests: the constitution asks for them (V, VII); journeys POLISH-01 to POLISH-10,
 - [X] T020 Update spec 003's LOOK-10 and LOOK-13 for the new header (no `min-h-14` band) in `e2e/journeys/look.journey.spec.ts`
 - [X] T021 Gates: `pnpm typecheck`, `pnpm test`, oxlint (`rtk proxy`), `pnpm e2e:coverage`, Prettier on changed files only (all four pass on 2026-12-15; the repo has no formatter configured, so none was run)
 - [ ] T022 Run the polish, settings and look journeys on Chrome against the dev server; "after" screenshots into `/tmp/base-005/after/` and give the maintainer the URLs (SC-004)
+  - 2026-12-17: since constitution 2.0.0 the journeys are driven in a Chrome pass through `claude --chrome`, not run.
 
 ## Dependencies
 

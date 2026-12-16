@@ -1,16 +1,31 @@
 <!--
 Sync Impact Report
-Version change: 1.1.0 → 1.1.1 (PATCH: Principle I's storage rule clarified, approved by the
-maintainer on 2026-12-02 when resolving /speckit-analyze finding D2 for feature 001)
-Modified principles: I. The Platform First (one bullet and one rationale sentence: storage the
-SDK manages for itself is the SDK's, and a signed-out draft may wait in sessionStorage); title
-unchanged
+Version change: 1.1.1 → 2.0.0 (MAJOR, approved by the maintainer on 2026-12-17: a Playwright
+journey run as the proof of done, a headless `@playwright/cli` touch test and a sign-in submitted
+by automation complied with V and no longer do; recruit's constitution 4.0.0, Principle VI, is the
+model)
+Modified principles:
+  V. Done Means Tested: e2e is a Claude-driven Chrome pass through `claude --chrome` against the
+     build that would ship — every checkpoint the change touches in full, and every sidebar page
+     as an admin and as a member with the console and network read; a pass over every checkpoint
+     when the maintainer asks. The Playwright journey files are the steps the pass follows and
+     nothing runs them; `pnpm e2e:coverage` stays. Each test account has its own Chrome profile,
+     signed in by the maintainer; automation submits no sign-in, works around no bot check and
+     never targets `stg.iblai.app`. The touch test is the pass. The rationale says why: the
+     sign-in app's bot check.
+  VI. Every QA Finding Is Answered: a journey answers a finding when its checkpoint fails before
+      the fix, driven in Chrome (was: when its e2e test fails). Title unchanged.
 Added sections: none
 Removed sections: none
-Templates: none modified (Spec Kit 1.4.5 reads the constitution at runtime)
+Templates: none modified here (Spec Kit 1.4.5 reads the constitution at runtime); the QA
+template override's "How" line is a follow-up
 Deferred placeholders: none
-Follow-up: the workspace CLAUDE.md's exception to "i18n is not optional" names only the CRM and
-SIS; Principle VIII needs it to name Base too (the maintainer writes that line).
+Follow-up: `package.json` without the scripts that run Playwright or `e2e:sweep`; `e2e/sweep.mjs`
+run in the page; `AGENTS.md` (the touch-test rule, the map, the commands), `README.md` (Testing),
+`e2e/COVERAGE.md`, the header of `e2e/playwright.config.ts` and
+`.specify/templates/overrides/qa-template.md`; the quickstarts of features 001, 002, 005, 006, 007
+and 008, plans 001 and 008 (Testing), and feature 008's tasks.md (T067), with notes under the open
+tasks of features 003, 005, 006 and 008.
 -->
 
 # Base Constitution
@@ -78,18 +93,34 @@ them.
 ### V. Done Means Tested
 
 - Before anything is called done, Base MUST pass `/iblai-vibe-ops-test`: the build, the tests,
-  `pnpm e2e:coverage` at or above 95 %, and a touch test in a real browser.
+  `pnpm e2e:coverage` at or above 95 %, and its touch test, which is the Chrome pass below.
+- Every change in behaviour MUST come with a checkpoint that fails before it and passes after,
+  driven in Chrome.
+- A change is done only when a Claude-driven Chrome pass, through `claude --chrome` against the
+  build that would ship on a throwaway platform, has driven every checkpoint the change touches in
+  full and opened every sidebar page as an admin and as a member with the console and network
+  read; the announcement names that pass (build, checkpoints, pages, findings). A pass over every
+  checkpoint runs when the maintainer asks.
+- The Playwright journey files are the written steps and expectations the pass follows; nothing
+  runs them.
+- Each test account MUST have its own Chrome profile, signed in by the maintainer by hand and
+  picked under `/chrome`, never the maintainer's everyday profile. Automation MUST NOT type or
+  submit a sign-in, work around a bot check, or target `stg.iblai.app`. A pass reads the account
+  on screen before its first action and stops on any other.
 
 Rationale: a green build proves the code compiles, not that someone can describe an app, watch it
-appear and publish it.
+appear and publish it; only driving it on a real platform proves that. The sign-in app's bot check
+refuses automation at sign-in and sign-up (reCAPTCHA since 2026-12-02), so Playwright can no
+longer sign in, and the maintainer moved e2e to a Claude-driven Chrome pass in profiles signed in
+by hand (2026-12-16); the journey files keep the exact steps the pass needs.
 
 ### VI. Every QA Finding Is Answered
 
 - Before a release, `/speckit-qa` MUST run a QA pass over what changed, or file a report it is
   given, as `specs/<feature>/qa/Q<n>-<date>.md`.
-- Each finding MUST be answered in the feature's spec and tagged `Q<n>/<ID>`: a journey whose e2e
-  test fails before the fix, an entry under Waiting on the Platform or Follow-ups Outside This
-  Feature, a recorded decision, or a removed feature.
+- Each finding MUST be answered in the feature's spec and tagged `Q<n>/<ID>`: a journey whose
+  checkpoint fails before the fix, driven in Chrome, an entry under Waiting on the Platform or
+  Follow-ups Outside This Feature, a recorded decision, or a removed feature.
 - `pnpm qa:check` MUST pass.
 
 Rationale: a finding answered only in a conversation is lost; answered in the spec, it becomes a
@@ -184,4 +215,4 @@ Principle VII's "no copy from another product" applies to every string.
   alternative and why it was rejected.
 - Runtime guidance: `AGENTS.md` (`CLAUDE.md` links to it).
 
-**Version**: 1.1.1 | **Ratified**: 2026-12-02 | **Last Amended**: 2026-12-02
+**Version**: 2.0.0 | **Ratified**: 2026-12-02 | **Last Amended**: 2026-12-17

@@ -53,7 +53,7 @@ components/
   landing/, projects/, project/    the box, the list, the chat, preview and publishing
 lib/base/                          Base's platform work (setup, projects, versions, hosting, publish…)
 specs/001-describe-build-publish/  the feature's spec, plan, research and tasks
-e2e/                               Playwright journeys and the coverage ledger
+e2e/                               the checkpoints (journey files, never run), the ledger, the sweep
 ```
 
 `AGENTS.md` has the map and the invariants; the spec has every scenario and requirement.
@@ -64,14 +64,23 @@ e2e/                               Playwright journeys and the coverage ledger
 pnpm typecheck
 pnpm test            # Vitest
 pnpm e2e:accounts    # test accounts on the test platform, in e2e/.env.development
-pnpm test:e2e        # Playwright journeys against the server on :3000
 pnpm e2e:coverage    # the ledger, and approximate coverage from the journeys (≥ 95%)
-pnpm e2e:sweep       # lists the admin test account's E2E projects; --yes removes them and their hosting
 ```
 
-The build and publish journeys build real apps on the test platform: they take minutes and spend
-its credits. `pnpm e2e:accounts` makes the accounts with the platform API key in `iblai.env` or
-`.env`; nothing else reads it.
+Every change in behaviour comes with a checkpoint that fails before it and passes after. A change
+is done when a Claude-driven Chrome pass, through Claude Code's Chrome integration
+(`claude --chrome`), has driven every checkpoint it touches and opened every page as an admin and
+as a member, against the build that would ship on the test platform. Nothing runs Playwright: the
+journey files in `e2e/journeys/` are the written steps the pass follows. The sign-in app's bot
+check refuses an automated sign-in, so each test account has its own Chrome profile, which you
+sign in to by hand; the pass asks you to pick the profile when it changes account
+([quickstart](specs/001-describe-build-publish/quickstart.md#the-chrome-pass)).
+
+The build and publish checkpoints build real apps on the test platform: they take minutes and
+spend its credits. After a pass, `e2e/sweep.mjs`, run in the E2E admin's tab, lists the account's
+`E2E …` projects and, on your word, removes them with their hosting and records.
+`pnpm e2e:accounts` makes the accounts with the platform API key in `iblai.env` or `.env`; nothing
+else reads it.
 
 ## Brand
 
