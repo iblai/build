@@ -2,7 +2,7 @@
 
 <a href="https://ibl.ai"><img src="https://ibl.ai/images/iblai-logo.png" alt="ibl.ai" width="300"></a>
 
-# Base
+# Build
 
 Describe an app. An ibl.ai agent builds it on your own ibl.ai platform, you try every version, and you publish the one you like.
 
