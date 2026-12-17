@@ -25,7 +25,7 @@ Describe an app, and an ibl.ai agent builds it on your ibl.ai platform, with its
 
 ## Why ibl.ai/build
 
-|                             |                                                                                                                                                                                                            |
+|Feature                            |Description                                                                                                                                                                                                            |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🔓 **Your code, your data** | MIT-licensed and self-hostable. Projects, versions and settings live on your ibl.ai platform, in its metadata and its hosting: no database of the app's own, no second copy.                               |
 | 🏢 **Your platform**        | Sign in once with ibl.ai SSO and build on any platform where you are admin, switching between them as in [os.ibl.ai](https://os.ibl.ai). Each platform keeps its own projects, published apps and credits. |
